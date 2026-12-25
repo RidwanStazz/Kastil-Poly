@@ -1,0 +1,454 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+    background-color: #0b101d;
+    color: #f8fafc;
+    overflow-x: hidden;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.glass-panel-strong {
+  background: rgba(17, 24, 39, 0.84);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.gold-cta {
+  background: linear-gradient(135deg, #f8d26a 0%, #eab03f 48%, #c9861b 100%);
+  color: #111827;
+  box-shadow:
+    0 8px 24px -6px rgba(234, 176, 63, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.gold-cta:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fce086 0%, #f0bb4d 48%, #d49022 100%);
+}
+
+.gold-cta:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.gold-cta-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.gold-cta-shimmer::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 36%;
+  height: 140%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 252, 232, 0.58) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-160%) skewX(-20deg);
+  animation: ctaSweep 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ctaSweep {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  42%, 100% {
+    transform: translateX(390%) skewX(-20deg);
+  }
+}
+
+/* 3D Dice */
+.dice-scene {
+  perspective: 820px;
+  transform-style: preserve-3d;
+}
+
+.dice-cube {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.dice-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 16%;
+  background: linear-gradient(145deg, #ffffff 0%, #f7f1e6 58%, #dfd5c2 100%);
+  border: 1px solid rgba(120, 95, 62, 0.32);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(120, 95, 62, 0.22);
+}
+
+.dice-core {
+  position: absolute;
+  inset: 2px;
+  border-radius: 12%;
+  background: #e6dcc8;
+  pointer-events: none;
+}
+
+.dice-pip {
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.42),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Floating money delta */
+@keyframes floatMoney {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.88);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -28px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -44px) scale(0.96);
+  }
+}
+
+.animate-float-money {
+  animation: floatMoney 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Double roll banner */
+@keyframes doublePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -56%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70%) scale(0.94);
+  }
+}
+
+.animate-double-pop {
+  animation: doublePop 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes totalPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.42);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.14);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -3px) scale(1);
+  }
+}
+
+.animate-total-pop {
+  animation: totalPop 380ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+/* Pawn hop flash */
+@keyframes tileGlow {
+  0% {
+    box-shadow: inset 0 0 0 2px rgba(245, 196, 81, 0.95), 0 0 18px rgba(245, 196, 81, 0.55);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(245, 196, 81, 0), 0 0 0 rgba(245, 196, 81, 0);
+  }
+}
+
+.animate-tile-glow {
+  animation: tileGlow 420ms ease-out forwards;
+}
+
+/* 3D Chaos Card Flip */
+.chaos-card-scene {
+  perspective: 900px;
+}
+
+.chaos-card-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chaos-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.chaos-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.chaos-card-back {
+  transform: rotateY(180deg);
+}
+
+/* Screen Shake (micro & dramatic) */
+@keyframes shakeMicro {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-3px, 2px, 0); }
+  40% { transform: translate3d(3px, -2px, 0); }
+  60% { transform: translate3d(-2px, -1px, 0); }
+  80% { transform: translate3d(2px, 1px, 0); }
+}
+
+@keyframes shakeHeavy {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  12% { transform: translate3d(-7px, 4px, 0) rotate(-0.6deg); }
+  25% { transform: translate3d(7px, -5px, 0) rotate(0.6deg); }
+  38% { transform: translate3d(-6px, -3px, 0) rotate(-0.4deg); }
+  52% { transform: translate3d(6px, 4px, 0) rotate(0.4deg); }
+  68% { transform: translate3d(-4px, 2px, 0) rotate(-0.2deg); }
+  84% { transform: translate3d(3px, -2px, 0) rotate(0.15deg); }
+}
+
+.animate-shake-micro {
+  animation: shakeMicro 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-shake-heavy {
+  animation: shakeHeavy 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Cinematic Global Event Banner */
+@keyframes eventBannerSlide {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(0.94);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -20px) scale(0.96);
+  }
+}
+
+.animate-event-banner {
+  animation: eventBannerSlide 2.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Splash intro & shimmer */
+@keyframes splashPulseIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes goldShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-splash-in {
+  animation: splashPulseIn 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gold-shimmer {
+  animation: goldShimmer 1.3s ease-in-out infinite;
+}
+
+/* Social Hub Animations */
+@keyframes bubblePop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.75);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  26% {
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+  }
+}
+
+@keyframes avatarHitShake {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  20% { transform: translate3d(-5px, 2px, 0) scale(0.96); }
+  45% { transform: translate3d(5px, -2px, 0) scale(1.04); }
+  70% { transform: translate3d(-3px, 1px, 0) scale(0.98); }
+  88% { transform: translate3d(2px, -1px, 0) scale(1.01); }
+}
+
+@keyframes drawerSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes speakingRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.78), 0 0 0 0 rgba(56, 189, 248, 0.55);
+  }
+  65% {
+    box-shadow: 0 0 0 7px rgba(250, 204, 21, 0), 0 0 0 11px rgba(56, 189, 248, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0), 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+@keyframes eqBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-bubble-pop {
+  animation: bubblePop 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-avatar-hit {
+  animation: avatarHitShake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-drawer-up {
+  animation: drawerSlideUp 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-speaking-ring {
+  animation: speakingRing 1.15s ease-out infinite;
+}
+
+.animate-eq-bar {
+  transform-origin: center bottom;
+  animation: eqBar 0.75s ease-in-out infinite;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .dice-cube,
+  .gold-cta-shimmer::after,
+  .animate-float-money,
+  .animate-double-pop,
+  .animate-total-pop,
+  .animate-tile-glow,
+  .chaos-card-inner,
+  .animate-shake-micro,
+  .animate-shake-heavy,
+  .animate-event-banner,
+  .animate-splash-in,
+  .animate-gold-shimmer,
+  .animate-bubble-pop,
+  .animate-avatar-hit,
+  .animate-drawer-up,
+  .animate-speaking-ring,
+  .animate-eq-bar {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle custom scrollbar for log & horizontal strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}

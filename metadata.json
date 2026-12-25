@@ -1,0 +1,6 @@
+{
+  "name": "Kastil Poly",
+  "description": "Game papan multiplayer Pass & Play bertema World Tour dan Nusantara oleh MARK ONE dengan desain glassmorphism, dadu 3D, dan animasi halus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

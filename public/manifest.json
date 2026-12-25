@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Kastil Poly by MARK ONE",
+  "short_name": "Kastil Poly",
+  "description": "Game papan multiplayer seru dengan kartu chaos, walkie-talkie, dan mabar online oleh MARK ONE.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b101d",
+  "theme_color": "#1a2234",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
