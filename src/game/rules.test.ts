@@ -830,7 +830,7 @@ test('PWA manifest, service worker /api/ bypass, and PNG icons are configured', 
   );
 
   const swCode = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v4'"));
+  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v6'"));
   assert.ok(swCode.includes("'/api/'"));
 
   const png192 = fs.readFileSync(path.join(root, 'public/icon-192.png'));

@@ -13,7 +13,6 @@ import {
   RotateCcw,
   Shield,
   Sparkles,
-  Trophy,
   Zap,
 } from 'lucide-react';
 import {
@@ -35,6 +34,7 @@ import {
   PropertyState,
   WinReason,
 } from '../game/rules';
+import { CharacterToken3D } from './CharacterToken3D';
 
 export type PendingDecision =
   | { kind: 'buy'; tileIndex: number }
@@ -119,35 +119,35 @@ export function CenterActionOverlay({
     const baseRent = tile.rents?.[0] ?? 0;
 
     return (
-      <div className="w-full max-w-[260px] sm:max-w-[285px] rounded-2xl overflow-hidden bg-[#101828]/95 border border-white/20 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        {groupMeta && <div className="h-1.5 w-full" style={{ backgroundColor: groupMeta.hex }} />}
+      <div className="arcade-modal w-full max-w-[262px] sm:max-w-[290px] rounded-[24px] overflow-hidden">
+        {groupMeta && <div className="h-2.5 w-full border-b border-black/15" style={{ backgroundColor: groupMeta.hex }} />}
         <div className="p-3 sm:p-4 text-center">
-          <div className="text-[10px] sm:text-[11px] font-semibold text-slate-300">
+          <div className="text-[10px] sm:text-[11px] font-black text-[#6a3f15] uppercase tracking-wide">
             {t.buyPromptTitle}
             {globalEvent === 'recession' && (
-              <span className="ml-1 text-emerald-300 font-bold">· {t.discountTag}</span>
+              <span className="ml-1 text-emerald-700 font-black">· {t.discountTag}</span>
             )}
           </div>
-          <h3 className="mt-0.5 text-base sm:text-lg font-extrabold text-white tracking-tight">
+          <h3 className="mt-0.5 text-base sm:text-lg font-black text-[#3b2109] tracking-tight">
             {tileCopy.name}
           </h3>
-          <div className="mt-2 flex items-center justify-center gap-3 text-xs">
-            <span className="font-mono font-bold text-amber-300 tabular-nums">
+          <div className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-100/90 border border-amber-400/70 px-3 py-1 text-xs">
+            <span className="font-mono font-black text-amber-800 tabular-nums">
               {formatMoney(price)}
             </span>
-            <span className="text-slate-500">·</span>
-            <span className="text-slate-300">
+            <span className="text-amber-500">·</span>
+            <span className="font-bold text-[#5a3514]">
               Lv.0 <span className="font-mono tabular-nums">{formatMoney(baseRent)}</span>
             </span>
           </div>
           {!canAfford && (
-            <p className="mt-1.5 text-[10px] font-semibold text-rose-300">{t.insufficientCash}</p>
+            <p className="mt-1.5 text-[10px] font-black text-rose-700">{t.insufficientCash}</p>
           )}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={onSkip}
-              className="rounded-xl border border-white/15 bg-white/10 py-2 text-xs font-bold text-slate-200 hover:bg-white/15 active:scale-[0.97] transition"
+              className="arcade-btn arcade-btn-cream rounded-xl py-2 text-xs font-black"
             >
               {t.skip}
             </button>
@@ -155,7 +155,7 @@ export function CenterActionOverlay({
               type="button"
               disabled={!canAfford}
               onClick={onBuy}
-              className="gold-cta rounded-xl py-2 text-xs font-extrabold disabled:opacity-40 transition flex items-center justify-center gap-1"
+              className="arcade-btn arcade-btn-emerald rounded-xl py-2 text-xs font-black disabled:opacity-45 flex items-center justify-center gap-1"
             >
               <Home className="h-3.5 w-3.5" />
               <span>{t.buy}</span>
@@ -179,46 +179,46 @@ export function CenterActionOverlay({
     const groupMeta = tile.colorGroup ? getGroupMeta(tile.colorGroup, language) : null;
 
     return (
-      <div className="w-full max-w-[265px] sm:max-w-[290px] rounded-2xl overflow-hidden bg-[#101828]/95 border border-white/20 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        {groupMeta && <div className="h-1.5 w-full" style={{ backgroundColor: groupMeta.hex }} />}
+      <div className="arcade-modal w-full max-w-[268px] sm:max-w-[294px] rounded-[24px] overflow-hidden">
+        {groupMeta && <div className="h-2.5 w-full border-b border-black/15" style={{ backgroundColor: groupMeta.hex }} />}
         <div className="p-3 sm:p-4 text-center">
-          <div className="text-[10px] sm:text-[11px] font-semibold text-emerald-300">
+          <div className="text-[10px] sm:text-[11px] font-black text-emerald-700 uppercase tracking-wide">
             {t.upgradePromptTitle}
             {globalEvent === 'recession' && (
-              <span className="ml-1 text-emerald-200 font-bold">· -50%</span>
+              <span className="ml-1 text-emerald-800 font-black">· -50%</span>
             )}
           </div>
-          <h3 className="mt-0.5 text-base sm:text-lg font-extrabold text-white tracking-tight">
+          <h3 className="mt-0.5 text-base sm:text-lg font-black text-[#3b2109] tracking-tight">
             {tileCopy.name}
           </h3>
-          <div className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-200">
+          <div className="mt-1.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-400/70 px-2.5 py-0.5 text-[11px] font-black text-emerald-900">
             {nextLv === 4 ? (
-              <Crown className="h-3.5 w-3.5 text-amber-300" />
+              <Crown className="h-3.5 w-3.5 text-amber-600" />
             ) : (
-              <ArrowUpCircle className="h-3.5 w-3.5 text-emerald-300" />
+              <ArrowUpCircle className="h-3.5 w-3.5 text-emerald-700" />
             )}
             <span>
               {curLabel.short} → {nextLabel.label}
             </span>
           </div>
-          <div className="mt-1.5 flex items-center justify-center gap-3 text-[11px]">
-            <span className="font-mono font-bold text-amber-300 tabular-nums">
+          <div className="mt-2 flex items-center justify-center gap-2.5 text-[11px]">
+            <span className="font-mono font-black text-amber-800 tabular-nums">
               {formatMoney(cost)}
             </span>
-            <span className="text-slate-500">·</span>
-            <span className="text-slate-300">
+            <span className="text-amber-500">·</span>
+            <span className="font-bold text-[#5a3514]">
               {t.rentWord}{' '}
-              <span className="font-mono tabular-nums text-white">{formatMoney(nextRent)}</span>
+              <span className="font-mono font-black tabular-nums text-[#3b2109]">{formatMoney(nextRent)}</span>
             </span>
           </div>
           {!canAfford && (
-            <p className="mt-1 text-[10px] font-semibold text-rose-300">{t.insufficientCash}</p>
+            <p className="mt-1 text-[10px] font-black text-rose-700">{t.insufficientCash}</p>
           )}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={onSkip}
-              className="rounded-xl border border-white/15 bg-white/10 py-2 text-xs font-bold text-slate-200 hover:bg-white/15 active:scale-[0.97] transition"
+              className="arcade-btn arcade-btn-cream rounded-xl py-2 text-xs font-black"
             >
               {t.skip}
             </button>
@@ -226,7 +226,7 @@ export function CenterActionOverlay({
               type="button"
               disabled={!canAfford}
               onClick={onUpgrade}
-              className="gold-cta rounded-xl py-2 text-xs font-extrabold disabled:opacity-40 transition"
+              className="arcade-btn arcade-btn-gold rounded-xl py-2 text-xs font-black disabled:opacity-45"
             >
               {t.upgrade}
             </button>
@@ -239,18 +239,20 @@ export function CenterActionOverlay({
   if (decision.kind === 'maxLevel') {
     const tileCopy = getTileName(decision.tileIndex, language);
     return (
-      <div className="w-full max-w-[255px] rounded-2xl p-3.5 text-center bg-[#101828]/95 border border-amber-300/35 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        <div className="mx-auto mb-1 flex items-center justify-center gap-1">
-          <Crown className="h-5 w-5 text-amber-300" />
-          <Shield className="h-4 w-4 text-teal-300" />
+      <div className="arcade-modal w-full max-w-[260px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 border-2 border-amber-700 shadow">
+          <Crown className="h-6 w-6 text-white drop-shadow" />
         </div>
-        <h3 className="text-sm sm:text-base font-extrabold text-white">{tileCopy.name}</h3>
-        <p className="mt-1 text-[11px] text-amber-200 font-semibold">{t.maxLevelTitle}</p>
-        <p className="mt-0.5 text-[10px] text-slate-400">{t.immuneTag}</p>
+        <h3 className="text-sm sm:text-base font-black text-[#3b2109]">{tileCopy.name}</h3>
+        <p className="mt-1 text-[11px] font-black text-amber-800">{t.maxLevelTitle}</p>
+        <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-teal-100 border border-teal-400/70 px-2 py-0.5 text-[10px] font-black text-teal-800">
+          <Shield className="h-3 w-3" />
+          {t.immuneTag}
+        </p>
         <button
           type="button"
           onClick={onAcknowledge}
-          className="gold-cta mt-3 w-full rounded-xl py-2 text-xs font-extrabold"
+          className="arcade-btn arcade-btn-gold mt-3 w-full rounded-xl py-2 text-xs font-black"
         >
           {t.ok}
         </button>
@@ -262,25 +264,27 @@ export function CenterActionOverlay({
     const tileCopy = getTileName(decision.tileIndex, language);
     const owner = players[decision.ownerId];
     return (
-      <div className="w-full max-w-[275px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-teal-400/45 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        <Shield className="mx-auto h-6 w-6 text-teal-300 mb-1" />
-        <h3 className="text-sm sm:text-base font-extrabold text-white">{t.shieldTitle}</h3>
-        <p className="mt-1 text-[11px] text-slate-300 leading-snug">
+      <div className="arcade-modal w-full max-w-[278px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-sky-500 border-2 border-teal-700 shadow">
+          <Shield className="h-6 w-6 text-white" />
+        </div>
+        <h3 className="text-sm sm:text-base font-black text-[#3b2109]">{t.shieldTitle}</h3>
+        <p className="mt-1 text-[11px] font-bold text-[#5a3514] leading-snug">
           {tileCopy.name} ({owner?.name}) ·{' '}
-          <span className="font-mono font-bold text-rose-300">{formatMoney(decision.rent)}</span>
+          <span className="font-mono font-black text-rose-700">{formatMoney(decision.rent)}</span>
         </p>
         <div className="mt-3 flex flex-col gap-2">
           <button
             type="button"
             onClick={onUseShield}
-            className="rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 py-2 text-xs font-extrabold text-slate-950 hover:brightness-110 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-sky rounded-xl py-2 text-xs font-black"
           >
             {t.shieldUseBtn}
           </button>
           <button
             type="button"
             onClick={onPayRentInstead}
-            className="rounded-xl border border-white/15 bg-white/10 py-2 text-xs font-bold text-slate-200 hover:bg-white/15 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-cream rounded-xl py-2 text-xs font-black"
           >
             {t.shieldPayBtn} ({formatMoney(decision.rent)})
           </button>
@@ -294,24 +298,26 @@ export function CenterActionOverlay({
     const owner = players[decision.ownerId];
     const canAfford = player.cash >= decision.cost;
     return (
-      <div className="w-full max-w-[275px] sm:max-w-[295px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-orange-400/50 shadow-[0_18px_42px_rgba(0,0,0,0.7)]">
-        <Flame className="mx-auto h-6 w-6 text-orange-400 mb-1" />
-        <h3 className="text-sm sm:text-base font-extrabold text-white">{t.takeoverTitle}</h3>
-        <p className="mt-0.5 text-xs font-bold text-amber-200">
+      <div className="arcade-modal w-full max-w-[278px] sm:max-w-[298px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-rose-500 border-2 border-rose-700 shadow">
+          <Flame className="h-6 w-6 text-white" />
+        </div>
+        <h3 className="text-sm sm:text-base font-black text-[#3b2109]">{t.takeoverTitle}</h3>
+        <p className="mt-0.5 text-xs font-black text-amber-800">
           {tileCopy.name} ({owner?.name})
         </p>
-        <p className="mt-1 text-[10.5px] text-slate-300 leading-snug">{t.takeoverDesc}</p>
-        <p className="mt-1.5 font-mono text-base font-extrabold text-orange-300 tabular-nums">
+        <p className="mt-1 text-[10.5px] font-bold text-[#6a3f15] leading-snug">{t.takeoverDesc}</p>
+        <p className="mt-1.5 font-mono text-base font-black text-rose-700 tabular-nums">
           {formatMoney(decision.cost)}
         </p>
         {!canAfford && (
-          <p className="mt-0.5 text-[10px] font-semibold text-rose-300">{t.insufficientCash}</p>
+          <p className="mt-0.5 text-[10px] font-black text-rose-700">{t.insufficientCash}</p>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onSkip}
-            className="rounded-xl border border-white/15 bg-white/10 py-2 text-xs font-bold text-slate-200 hover:bg-white/15 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-cream rounded-xl py-2 text-xs font-black"
           >
             {t.skip}
           </button>
@@ -319,7 +325,7 @@ export function CenterActionOverlay({
             type="button"
             disabled={!canAfford}
             onClick={onTakeover}
-            className="rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-rose-500 py-2 text-xs font-extrabold text-white shadow-lg disabled:opacity-40 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-coral rounded-xl py-2 text-xs font-black disabled:opacity-45"
           >
             {t.takeoverBtn}
           </button>
@@ -331,21 +337,23 @@ export function CenterActionOverlay({
   if (decision.kind === 'bombHit') {
     const tileCopy = getTileName(decision.tileIndex, language);
     return (
-      <div className="w-full max-w-[265px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#1c1010]/95 border border-orange-500/65 shadow-[0_18px_46px_rgba(239,68,68,0.45)]">
-        <Bomb className="mx-auto h-7 w-7 text-orange-400 mb-1 animate-bounce" />
-        <h3 className="text-sm sm:text-base font-extrabold text-orange-200">
+      <div className="arcade-modal w-full max-w-[268px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 border-2 border-rose-800 shadow animate-bounce">
+          <Bomb className="h-6 w-6 text-white" />
+        </div>
+        <h3 className="text-sm sm:text-base font-black text-rose-800">
           {t.bombExplodedTitle}
         </h3>
-        <p className="mt-1 text-[11px] text-slate-200 leading-snug">
+        <p className="mt-1 text-[11px] font-bold text-[#5a3514] leading-snug">
           {tileCopy.name} · {t.bombExplodedDesc}
         </p>
-        <p className="mt-1.5 font-mono text-xl font-extrabold text-rose-400 tabular-nums">
+        <p className="mt-1.5 font-mono text-xl font-black text-rose-700 tabular-nums">
           -{formatMoney(decision.amount)}
         </p>
         <button
           type="button"
           onClick={onAcknowledge}
-          className="gold-cta mt-3 w-full rounded-xl py-2 text-xs font-extrabold"
+          className="arcade-btn arcade-btn-gold mt-3 w-full rounded-xl py-2 text-xs font-black"
         >
           {t.ok}
         </button>
@@ -356,25 +364,27 @@ export function CenterActionOverlay({
   if (decision.kind === 'jail') {
     const canPay = player.cash >= GAME_CONSTANTS.JAIL_FINE;
     return (
-      <div className="w-full max-w-[270px] sm:max-w-[295px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-white/20 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        <Lock className="mx-auto h-5 w-5 sm:h-6 sm:w-6 text-amber-300 mb-1" />
-        <h3 className="text-sm sm:text-base font-extrabold text-white">
+      <div className="arcade-modal w-full max-w-[274px] sm:max-w-[298px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-500 to-slate-700 border-2 border-slate-800 shadow">
+          <Lock className="h-5 w-5 text-amber-300" />
+        </div>
+        <h3 className="text-sm sm:text-base font-black text-[#3b2109]">
           {t.jailPromptTitle} ({player.jailTurns})
         </h3>
-        <p className="mt-1 text-[11px] text-slate-300 leading-snug">{t.jailPromptDesc}</p>
+        <p className="mt-1 text-[11px] font-bold text-[#6a3f15] leading-snug">{t.jailPromptDesc}</p>
         <div className="mt-3 flex flex-col gap-2">
           <button
             type="button"
             disabled={!canPay}
             onClick={onJailPay}
-            className="rounded-xl border border-white/20 bg-white/12 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-cream rounded-xl py-2 text-xs font-black disabled:opacity-45"
           >
             {t.jailPayBtn}
           </button>
           <button
             type="button"
             onClick={onJailRoll}
-            className="gold-cta rounded-xl py-2 text-xs font-extrabold"
+            className="arcade-btn arcade-btn-gold rounded-xl py-2 text-xs font-black"
           >
             {t.jailRollBtn}
           </button>
@@ -386,14 +396,16 @@ export function CenterActionOverlay({
   if (decision.kind === 'festival') {
     const owned = getOwnedPropertyIndices(player.id, properties);
     return (
-      <div className="w-full max-w-[275px] sm:max-w-[300px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-amber-300/35 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        <Sparkles className="mx-auto h-5 w-5 text-amber-300 mb-1" />
-        <h3 className="text-sm sm:text-base font-extrabold text-white">{t.festivalPromptTitle}</h3>
-        <p className="mt-1 text-[11px] text-slate-300 leading-snug">
+      <div className="arcade-modal w-full max-w-[278px] sm:max-w-[304px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-amber-400 border-2 border-pink-700 shadow">
+          <Sparkles className="h-5 w-5 text-white" />
+        </div>
+        <h3 className="text-sm sm:text-base font-black text-[#3b2109]">{t.festivalPromptTitle}</h3>
+        <p className="mt-1 text-[11px] font-bold text-[#6a3f15] leading-snug">
           {owned.length > 0 ? t.festivalPromptDesc : t.festivalNoProps}
         </p>
         {owned.length > 0 ? (
-          <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 max-h-[88px] overflow-y-auto thin-scroll">
+          <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 max-h-[92px] overflow-y-auto thin-scroll">
             {owned.map((idx) => {
               const tile = BOARD_TILES[idx];
               const tileCopy = getTileName(idx, language);
@@ -403,9 +415,9 @@ export function CenterActionOverlay({
                   key={idx}
                   type="button"
                   onClick={() => onSelectFestivalTile(idx)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-400/25 hover:border-amber-300/60 active:scale-95 transition"
+                  className="arcade-btn arcade-btn-cream inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-black"
                 >
-                  {g && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: g.hex }} />}
+                  {g && <span className="h-2.5 w-2.5 rounded-full border border-black/20" style={{ backgroundColor: g.hex }} />}
                   <span>{tileCopy.shortName}</span>
                 </button>
               );
@@ -415,7 +427,7 @@ export function CenterActionOverlay({
           <button
             type="button"
             onClick={onSkip}
-            className="gold-cta mt-3 w-full rounded-xl py-2 text-xs font-extrabold"
+            className="arcade-btn arcade-btn-gold mt-3 w-full rounded-xl py-2 text-xs font-black"
           >
             {t.ok}
           </button>
@@ -427,18 +439,20 @@ export function CenterActionOverlay({
   if (decision.kind === 'flight') {
     const canAfford = player.cash >= GAME_CONSTANTS.FLIGHT_COST;
     return (
-      <div className="w-full max-w-[265px] sm:max-w-[290px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-sky-400/35 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-        <Plane className="mx-auto h-5 w-5 sm:h-6 sm:w-6 text-sky-300 mb-1" />
-        <h3 className="text-sm sm:text-base font-extrabold text-white">{t.flightPromptTitle}</h3>
-        <p className="mt-1 text-[11px] text-slate-300 leading-snug">{t.flightPromptDesc}</p>
+      <div className="arcade-modal w-full max-w-[268px] sm:max-w-[294px] rounded-[24px] p-4 text-center">
+        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 border-2 border-blue-800 shadow">
+          <Plane className="h-5 w-5 text-white" />
+        </div>
+        <h3 className="text-sm sm:text-base font-black text-[#3b2109]">{t.flightPromptTitle}</h3>
+        <p className="mt-1 text-[11px] font-bold text-[#6a3f15] leading-snug">{t.flightPromptDesc}</p>
         {!canAfford && (
-          <p className="mt-1 text-[10px] font-semibold text-rose-300">{t.insufficientCash}</p>
+          <p className="mt-1 text-[10px] font-black text-rose-700">{t.insufficientCash}</p>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onSkip}
-            className="rounded-xl border border-white/15 bg-white/10 py-2 text-xs font-bold text-slate-200 hover:bg-white/15 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-cream rounded-xl py-2 text-xs font-black"
           >
             {t.skip}
           </button>
@@ -446,7 +460,7 @@ export function CenterActionOverlay({
             type="button"
             disabled={!canAfford}
             onClick={onStartFlightSelect}
-            className="gold-cta rounded-xl py-2 text-xs font-extrabold disabled:opacity-40"
+            className="arcade-btn arcade-btn-sky rounded-xl py-2 text-xs font-black disabled:opacity-45"
           >
             {t.fly} (100K)
           </button>
@@ -470,44 +484,46 @@ export function CenterActionOverlay({
     );
 
     return (
-      <div className="chaos-card-scene w-full max-w-[275px] sm:max-w-[300px]">
+      <div className="chaos-card-scene w-full max-w-[278px] sm:max-w-[304px]">
         <div
-          className={`chaos-card-inner w-full min-h-[195px] sm:min-h-[215px] ${
+          className={`chaos-card-inner w-full min-h-[200px] sm:min-h-[220px] ${
             flipped ? 'is-flipped' : ''
           }`}
         >
-          {/* Front Cover (before flip) */}
-          <div className="chaos-card-face absolute inset-0 flex flex-col items-center justify-center rounded-2xl border border-fuchsia-400/45 bg-gradient-to-br from-[#2e1065]/95 via-[#1e1b4b]/95 to-[#0f172a]/95 p-5 shadow-[0_18px_48px_rgba(168,85,247,0.35)]">
-            <Zap className="h-9 w-9 text-amber-300 mb-2 animate-pulse" />
-            <div className="text-sm font-extrabold tracking-widest text-fuchsia-100 uppercase">
+          {/* Front Cover (before flip — vivid purple & gold Chaos card) */}
+          <div className="chaos-card-face absolute inset-0 flex flex-col items-center justify-center rounded-[24px] border-[3px] border-amber-300 bg-gradient-to-br from-fuchsia-600 via-purple-700 to-indigo-800 p-5 shadow-[0_14px_36px_rgba(126,34,206,0.55),inset_0_2px_0_rgba(255,255,255,0.4)]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-300/25 border-2 border-amber-200 mb-2 animate-pulse">
+              <Zap className="h-9 w-9 text-amber-200 fill-amber-300" />
+            </div>
+            <div className="arcade-outline-text text-base font-black tracking-widest text-amber-200 uppercase">
               {t.chaosCardTitle}
             </div>
-            <div className="mt-1 text-[11px] text-fuchsia-200/80">{t.chaosFlipHint}</div>
+            <div className="mt-1 text-[11px] font-bold text-purple-100">{t.chaosFlipHint}</div>
           </div>
 
-          {/* Back Revealed Face */}
+          {/* Back Revealed Face (bright cream arcade card with vivid accent frame) */}
           <div
-            className="chaos-card-face chaos-card-back relative flex flex-col justify-between rounded-2xl bg-[#101828]/96 p-3.5 sm:p-4 text-center shadow-[0_20px_50px_rgba(0,0,0,0.75)]"
+            className="chaos-card-face chaos-card-back arcade-modal relative flex flex-col justify-between rounded-[24px] p-3.5 sm:p-4 text-center"
             style={{
-              border: `1.5px solid ${card.accentHex}99`,
-              boxShadow: `0 0 28px ${card.accentHex}33, 0 18px 42px rgba(0,0,0,0.72)`,
+              borderColor: card.accentHex,
+              boxShadow: `0 6px 0 rgba(102,48,14,0.45), 0 0 28px ${card.accentHex}44, 0 18px 40px rgba(0,0,0,0.45)`,
             }}
           >
             <div>
               <div
-                className="mx-auto mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                className="mx-auto mb-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-sm"
                 style={{
-                  color: card.accentHex,
-                  backgroundColor: `${card.accentHex}22`,
+                  backgroundColor: card.accentHex,
+                  borderColor: 'rgba(0,0,0,0.18)',
                 }}
               >
                 <Zap className="h-3 w-3" />
                 <span>{t.chaosCardTitle}</span>
               </div>
-              <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+              <h3 className="text-sm sm:text-base font-black text-[#3b2109] tracking-tight">
                 {copy.title}
               </h3>
-              <p className="mt-1 text-[10.5px] sm:text-[11px] text-slate-300 leading-snug">
+              <p className="mt-1 text-[10.5px] sm:text-[11px] font-bold text-[#5a3514] leading-snug">
                 {copy.desc}
               </p>
             </div>
@@ -521,9 +537,9 @@ export function CenterActionOverlay({
                       key={target.id}
                       type="button"
                       onClick={() => onChaosSwapPosition(target.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/20 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-400/30 active:scale-95 transition"
+                      className="arcade-btn arcade-btn-sky inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black"
                     >
-                      <ArrowLeftRight className="h-3 w-3 text-sky-300" />
+                      <ArrowLeftRight className="h-3 w-3" />
                       <span>{target.name}</span>
                     </button>
                   ))}
@@ -536,13 +552,13 @@ export function CenterActionOverlay({
                     <button
                       type="button"
                       onClick={() => onExecuteChaosCard(card)}
-                      className="gold-cta w-full rounded-xl py-2 text-xs font-extrabold"
+                      className="arcade-btn arcade-btn-gold w-full rounded-xl py-2 text-xs font-black"
                     >
                       {t.chaosCompensation}
                     </button>
                   ) : selectedOwnDeed === null ? (
                     <div>
-                      <div className="mb-1 text-[10px] font-semibold text-purple-200">
+                      <div className="mb-1 text-[10px] font-black text-purple-800">
                         1/2 · {t.chaosPickOwnProp}
                       </div>
                       <div className="flex flex-wrap justify-center gap-1 max-h-[68px] overflow-y-auto thin-scroll">
@@ -551,7 +567,7 @@ export function CenterActionOverlay({
                             key={idx}
                             type="button"
                             onClick={() => setSelectedOwnDeed(idx)}
-                            className="rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-bold text-white hover:bg-purple-500/30"
+                            className="arcade-btn arcade-btn-cream rounded-lg px-2 py-1 text-[10px] font-black"
                           >
                             {getTileName(idx, language).shortName}
                           </button>
@@ -560,7 +576,7 @@ export function CenterActionOverlay({
                     </div>
                   ) : (
                     <div>
-                      <div className="mb-1 text-[10px] font-semibold text-purple-200">
+                      <div className="mb-1 text-[10px] font-black text-purple-800">
                         2/2 · {t.chaosPickOppProp}
                       </div>
                       <div className="flex flex-wrap justify-center gap-1 max-h-[68px] overflow-y-auto thin-scroll">
@@ -569,7 +585,7 @@ export function CenterActionOverlay({
                             key={idx}
                             type="button"
                             onClick={() => onChaosFakeDeed(selectedOwnDeed, idx)}
-                            className="rounded-lg border border-purple-300/45 bg-purple-500/25 px-2 py-1 text-[10px] font-bold text-white hover:bg-purple-500/40"
+                            className="arcade-btn arcade-btn-purple rounded-lg px-2 py-1 text-[10px] font-black"
                           >
                             {getTileName(idx, language).shortName} ({players[properties[idx].ownerId!].name})
                           </button>
@@ -584,7 +600,7 @@ export function CenterActionOverlay({
                 <button
                   type="button"
                   onClick={onChaosStartBombSelect}
-                  className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 py-2 text-xs font-extrabold text-white shadow-lg flex items-center justify-center gap-1.5 active:scale-[0.97] transition"
+                  className="arcade-btn arcade-btn-coral w-full rounded-xl py-2 text-xs font-black flex items-center justify-center gap-1.5"
                 >
                   <Bomb className="h-3.5 w-3.5" />
                   <span>{t.chaosPickBombTile}</span>
@@ -597,7 +613,7 @@ export function CenterActionOverlay({
                     <button
                       type="button"
                       onClick={() => onExecuteChaosCard(card)}
-                      className="gold-cta w-full rounded-xl py-2 text-xs font-extrabold"
+                      className="arcade-btn arcade-btn-gold w-full rounded-xl py-2 text-xs font-black"
                     >
                       {t.chaosCompensation}
                     </button>
@@ -608,7 +624,7 @@ export function CenterActionOverlay({
                           key={idx}
                           type="button"
                           onClick={() => onChaosFreeUpgrade(idx)}
-                          className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-1 text-[10.5px] font-bold text-amber-100 hover:bg-amber-400/35"
+                          className="arcade-btn arcade-btn-gold rounded-lg px-2.5 py-1 text-[10.5px] font-black"
                         >
                           {getTileName(idx, language).shortName} (Lv.{properties[idx].level}→
                           {properties[idx].level + 1})
@@ -623,7 +639,7 @@ export function CenterActionOverlay({
                 <button
                   type="button"
                   onClick={() => onExecuteChaosCard(card)}
-                  className="gold-cta w-full rounded-xl py-2 text-xs font-extrabold"
+                  className="arcade-btn arcade-btn-gold w-full rounded-xl py-2 text-xs font-black"
                 >
                   {t.apply}
                 </button>
@@ -637,16 +653,18 @@ export function CenterActionOverlay({
 
   // Tax
   return (
-    <div className="w-full max-w-[250px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-rose-400/40 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-      <Percent className="mx-auto h-6 w-6 text-rose-300 mb-1" />
-      <h3 className="text-sm sm:text-base font-extrabold text-white">{t.taxTitle}</h3>
-      <p className="mt-1 font-mono text-xl font-extrabold text-rose-300 tabular-nums">
+    <div className="arcade-modal w-full max-w-[254px] rounded-[24px] p-4 text-center">
+      <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-400 to-red-600 border-2 border-red-800 shadow">
+        <Percent className="h-5 w-5 text-white" />
+      </div>
+      <h3 className="text-sm sm:text-base font-black text-[#3b2109]">{t.taxTitle}</h3>
+      <p className="mt-1 font-mono text-xl font-black text-rose-700 tabular-nums">
         -{formatMoney(decision.amount)}
       </p>
       <button
         type="button"
         onClick={onAcknowledge}
-        className="gold-cta mt-3 w-full rounded-xl py-2 text-xs font-extrabold"
+        className="arcade-btn arcade-btn-gold mt-3 w-full rounded-xl py-2 text-xs font-black"
       >
         {t.ok}
       </button>
@@ -679,35 +697,35 @@ export function EmergencySellModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t.sellModalTitle}
     >
-      <div className="glass-panel-strong w-full max-w-[390px] rounded-3xl p-5 border border-rose-400/45 shadow-[0_28px_70px_rgba(0,0,0,0.85)]">
+      <div className="arcade-modal w-full max-w-[395px] rounded-[28px] p-5">
         <div className="text-center mb-4">
-          <h2 className="text-lg font-extrabold text-white">{t.sellModalTitle}</h2>
-          <p className="mt-1 text-xs text-slate-300 leading-snug">{t.sellModalDesc}</p>
+          <h2 className="text-lg font-black text-rose-800">{t.sellModalTitle}</h2>
+          <p className="mt-1 text-xs font-bold text-[#6a3f15] leading-snug">{t.sellModalDesc}</p>
         </div>
 
         <div className="grid grid-cols-3 gap-2 mb-4">
-          <div className="rounded-xl bg-white/[0.06] border border-white/10 p-2 text-center">
-            <div className="text-[10px] text-slate-400">{t.sellBillLabel}</div>
-            <div className="font-mono text-xs font-extrabold text-rose-300 tabular-nums">
+          <div className="arcade-card rounded-xl p-2 text-center">
+            <div className="text-[10px] font-bold text-[#7c4d1e]">{t.sellBillLabel}</div>
+            <div className="font-mono text-xs font-black text-rose-700 tabular-nums">
               {formatMoney(billAmount)}
             </div>
           </div>
-          <div className="rounded-xl bg-white/[0.06] border border-white/10 p-2 text-center">
-            <div className="text-[10px] text-slate-400">{t.sellCashLabel}</div>
-            <div className="font-mono text-xs font-extrabold text-emerald-300 tabular-nums">
+          <div className="arcade-card rounded-xl p-2 text-center">
+            <div className="text-[10px] font-bold text-[#7c4d1e]">{t.sellCashLabel}</div>
+            <div className="font-mono text-xs font-black text-emerald-700 tabular-nums">
               {formatMoney(player.cash)}
             </div>
           </div>
-          <div className="rounded-xl bg-white/[0.06] border border-white/10 p-2 text-center">
-            <div className="text-[10px] text-slate-400">{t.sellShortLabel}</div>
+          <div className="arcade-card rounded-xl p-2 text-center">
+            <div className="text-[10px] font-bold text-[#7c4d1e]">{t.sellShortLabel}</div>
             <div
-              className={`font-mono text-xs font-extrabold tabular-nums ${
-                shortfall > 0 ? 'text-amber-300' : 'text-emerald-300'
+              className={`font-mono text-xs font-black tabular-nums ${
+                shortfall > 0 ? 'text-amber-700' : 'text-emerald-700'
               }`}
             >
               {shortfall > 0 ? formatMoney(shortfall) : '0K'}
@@ -717,7 +735,7 @@ export function EmergencySellModal({
 
         <div className="max-h-[210px] overflow-y-auto thin-scroll space-y-2 mb-4">
           {owned.length === 0 ? (
-            <p className="text-center text-xs text-rose-300 py-3">{t.sellNoPropsLeft}</p>
+            <p className="text-center text-xs font-bold text-rose-700 py-3">{t.sellNoPropsLeft}</p>
           ) : (
             owned.map((idx) => {
               const tile = BOARD_TILES[idx];
@@ -729,24 +747,24 @@ export function EmergencySellModal({
               return (
                 <div
                   key={idx}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.06] border border-white/10 px-3 py-2"
+                  className="arcade-card flex items-center justify-between gap-2 rounded-xl px-3 py-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {meta && (
                       <span
-                        className="h-3 w-3 shrink-0 rounded-full"
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/20"
                         style={{ backgroundColor: meta.hex }}
                       />
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-white">{tileCopy.name}</div>
-                      <div className="text-[10px] text-slate-400">{lv.label}</div>
+                      <div className="truncate text-xs font-black text-[#3b2109]">{tileCopy.name}</div>
+                      <div className="text-[10px] font-bold text-[#7c4d1e]">{lv.label}</div>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => onSellProperty(idx)}
-                    className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/35 shrink-0 active:scale-95 transition"
+                    className="arcade-btn arcade-btn-gold rounded-xl px-2.5 py-1 text-[11px] font-black shrink-0"
                   >
                     {t.sellBtn} +{formatMoney(val)}
                   </button>
@@ -760,7 +778,7 @@ export function EmergencySellModal({
           <button
             type="button"
             onClick={onConfirmPay}
-            className="gold-cta w-full rounded-2xl py-3 text-sm font-extrabold"
+            className="arcade-btn arcade-btn-emerald w-full rounded-2xl py-3 text-sm font-black"
           >
             {t.sellConfirmPay}
           </button>
@@ -768,7 +786,7 @@ export function EmergencySellModal({
           <button
             type="button"
             onClick={onSurrender}
-            className="w-full rounded-2xl bg-rose-500/90 hover:bg-rose-500 py-3 text-sm font-extrabold text-white active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-coral w-full rounded-2xl py-3 text-sm font-black"
           >
             {t.sellDeclareBankrupt}
           </button>
@@ -823,25 +841,31 @@ export function GameOverModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t.gameOverTitle}
     >
-      <div className="glass-panel-strong flex flex-col w-full max-w-[440px] max-h-[90dvh] rounded-[28px] p-5 sm:p-6 shadow-[0_28px_80px_rgba(0,0,0,0.85)] border border-amber-300/40">
+      <div className="arcade-modal flex flex-col w-full max-w-[440px] max-h-[90dvh] rounded-[28px] p-5 sm:p-6">
         {/* Winner Header */}
-        <div className="flex flex-col items-center text-center mb-4 shrink-0">
-          <div className="inline-flex items-center rounded-full border border-amber-300/50 bg-amber-400/20 px-3 py-0.5 text-[10.5px] font-extrabold tracking-wide text-amber-100 mb-2">
+        <div className="flex flex-col items-center text-center mb-3.5 shrink-0">
+          <div className="arcade-ribbon-red px-4 py-1 text-[10.5px] font-black tracking-wider uppercase mb-2">
             {badgeLabel}
           </div>
-          <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-amber-500/15 border border-amber-300/50 shadow-[0_0_28px_rgba(245,196,81,0.35)] text-3xl">
-            {winner?.player.avatar ?? <Trophy className="h-7 w-7 text-amber-300" />}
+          <div className="my-1 flex items-center justify-center">
+            <CharacterToken3D
+              avatar={winner?.player.avatar}
+              playerColor={winner?.player.color}
+              size="lg"
+              celebrate
+              showPedestal
+            />
           </div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-1.5">
+          <h2 className="text-2xl font-black text-[#3b2109] tracking-tight flex items-center gap-1.5">
             <span>{winner?.player.name}</span>
-            {winner?.player.isBot && <Bot className="h-4.5 w-4.5 text-sky-300" />}
+            {winner?.player.isBot && <Bot className="h-4.5 w-4.5 text-sky-600" />}
           </h2>
-          <p className="text-xs text-emerald-300 font-semibold mt-0.5">{reasonDetail}</p>
+          <p className="text-xs text-emerald-700 font-black mt-0.5">{reasonDetail}</p>
         </div>
 
         {/* Podium Rankings 1-6 */}
@@ -853,44 +877,49 @@ export function GameOverModal({
             return (
               <div
                 key={entry.player.id}
-                className={`rounded-2xl px-3 py-2.5 border ${
+                className={`rounded-2xl px-3 py-2 border-2 ${
                   idx === 0
-                    ? 'bg-amber-400/14 border-amber-300/50 shadow-[0_0_16px_rgba(245,196,81,0.18)]'
-                    : 'bg-white/[0.05] border-white/10'
-                } ${entry.player.bankrupt ? 'opacity-55' : ''}`}
+                    ? 'bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-amber-500 shadow-[0_3px_0_rgba(180,104,12,0.3)]'
+                    : 'arcade-card'
+                } ${entry.player.bankrupt ? 'opacity-60' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono text-xs font-extrabold text-amber-200 w-6 text-center shrink-0">
+                    <span className="font-mono text-xs font-black text-amber-800 w-6 text-center shrink-0">
                       {medal}
                     </span>
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/90 text-sm shadow"
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white shadow overflow-hidden"
                       style={{
-                        background: `radial-gradient(circle at 30% 30%, ${entry.player.lightColor}, ${entry.player.color} 78%)`,
+                        background: `radial-gradient(circle at 30% 30%, ${entry.player.lightColor}, ${entry.player.color} 80%)`,
                       }}
                     >
-                      {entry.player.avatar}
-                    </span>
+                      <CharacterToken3D
+                        avatar={entry.player.avatar}
+                        playerColor={entry.player.color}
+                        size="xs"
+                        portraitOnly
+                      />
+                    </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span className="truncate text-xs sm:text-sm font-bold text-white">
+                        <span className="truncate text-xs sm:text-sm font-black text-[#3b2109]">
                           {entry.player.name}
                         </span>
                         {entry.player.isBot && (
-                          <Bot className="h-3 w-3 text-sky-300 shrink-0" />
+                          <Bot className="h-3 w-3 text-sky-600 shrink-0" />
                         )}
                       </div>
-                      <span className="inline-block mt-0.5 rounded-md bg-white/10 border border-white/12 px-1.5 py-[1px] text-[9.5px] font-bold text-amber-200">
+                      <span className="inline-block mt-0.5 rounded-md bg-amber-200/80 border border-amber-500/50 px-1.5 py-[1px] text-[9.5px] font-black text-amber-900">
                         {titleLabel}
                       </span>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="font-mono text-xs sm:text-sm font-extrabold text-amber-200 tabular-nums">
+                    <div className="font-mono text-xs sm:text-sm font-black text-amber-800 tabular-nums">
                       {formatMoney(entry.netWorth)}
                     </div>
-                    <div className="text-[9px] font-mono text-slate-400 tabular-nums">
+                    <div className="text-[9px] font-mono font-bold text-[#7c4d1e] tabular-nums">
                       {entry.player.bankrupt
                         ? t.bankrupt
                         : `${formatMoney(entry.player.cash)} + ${formatMoney(entry.assetValue)}`}
@@ -907,7 +936,7 @@ export function GameOverModal({
           <button
             type="button"
             onClick={onBackToMenu}
-            className="rounded-2xl border border-white/18 bg-white/10 py-3 text-sm font-bold text-slate-100 hover:bg-white/15 active:scale-[0.97] transition"
+            className="arcade-btn arcade-btn-cream rounded-2xl py-3 text-sm font-black"
           >
             {t.backToMenu}
           </button>
@@ -917,13 +946,13 @@ export function GameOverModal({
                 type="button"
                 data-testid="online-rematch-btn"
                 onClick={onRematch}
-                className="gold-cta rounded-2xl py-3 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5"
+                className="arcade-btn arcade-btn-gold rounded-2xl py-3 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{t.onlineRematchBtn}</span>
               </button>
             ) : (
-              <div className="flex items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] px-2 py-2.5 text-[11px] font-semibold text-amber-200 text-center">
+              <div className="arcade-card flex items-center justify-center rounded-2xl px-2 py-2.5 text-[11px] font-black text-amber-800 text-center">
                 {t.onlineWaitingHostRematch}
               </div>
             )
@@ -932,7 +961,7 @@ export function GameOverModal({
               type="button"
               data-start="true"
               onClick={onPlayAgain}
-              className="gold-cta rounded-2xl py-3 text-sm font-extrabold flex items-center justify-center gap-1.5"
+              className="arcade-btn arcade-btn-gold rounded-2xl py-3 text-sm font-black flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="h-4 w-4" />
               <span>{t.playAgain}</span>
@@ -941,7 +970,7 @@ export function GameOverModal({
         </div>
 
         {/* Watermark */}
-        <div className="mt-3 text-center text-[9.5px] font-bold tracking-[0.22em] text-slate-500 uppercase shrink-0">
+        <div className="mt-3 text-center text-[9.5px] font-black tracking-[0.22em] text-[#9a6a32] uppercase shrink-0">
           {t.podiumWatermark}
         </div>
       </div>

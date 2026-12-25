@@ -6,9 +6,226 @@ interface BoardAtmosphereProps {
   fxQuality: 'full' | 'light';
 }
 
+function MiniCloud({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 72" className={className} fill="none" aria-hidden="true">
+      <path
+        d="M28 58h104c14 0 24-9 24-21 0-11-8-20-19-21-3-12-14-20-27-20-10 0-19 5-24 13-3-1-6-2-9-2-12 0-22 9-23 20C14 29 6 37 6 47c0 11 9 11 22 11Z"
+        fill="#ffffff"
+        fillOpacity="0.95"
+      />
+      <path
+        d="M22 52h116c8 0 14-3 16-8-4 8-12 14-22 14H28c-11 0-20 0-22-9 3 2 9 3 16 3Z"
+        fill="#dbeafe"
+        fillOpacity="0.7"
+      />
+    </svg>
+  );
+}
+
+function FloatingCoin({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} style={style} fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="#f59e0b" stroke="#92400e" strokeWidth="2.5" />
+      <circle cx="20" cy="20" r="13.5" fill="#fde047" stroke="#b45309" strokeWidth="1.5" />
+      <text
+        x="20"
+        y="25.5"
+        textAnchor="middle"
+        fill="#b45309"
+        fontSize="16"
+        fontWeight="900"
+        fontFamily="Fredoka, Nunito, sans-serif"
+      >
+        $
+      </text>
+      <ellipse cx="14" cy="12" rx="5" ry="2.2" transform="rotate(-25 14 12)" fill="#fff" fillOpacity="0.65" />
+    </svg>
+  );
+}
+
+function MiniFloatingIsland({ variant = 'castle', className }: { variant?: 'castle' | 'pink' | 'rune' | 'mesa'; className?: string }) {
+  const isPink = variant === 'pink';
+  const isRune = variant === 'rune';
+  const isMesa = variant === 'mesa';
+
+  return (
+    <svg viewBox="0 0 110 100" className={className} fill="none" aria-hidden="true">
+      {/* Floating rock underside */}
+      <path
+        d="M16 58 L94 58 L78 88 L56 96 L32 84 Z"
+        fill={isRune ? '#4c1d95' : isMesa ? '#9a3412' : '#9c7853'}
+        stroke={isRune ? '#a855f7' : isMesa ? '#451a03' : '#5c4028'}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M28 58 L54 58 L56 94 L34 83 Z"
+        fill={isRune ? '#3b0764' : isMesa ? '#7c2d12' : '#7f5f40'}
+        opacity="0.7"
+      />
+      {/* Grass / top cap */}
+      <ellipse
+        cx="55"
+        cy="56"
+        rx="42"
+        ry="12"
+        fill={isRune ? '#10b981' : isMesa ? '#f59e0b' : '#76c947'}
+        stroke={isRune ? '#065f46' : isMesa ? '#92400e' : '#3f7c20'}
+        strokeWidth="2.5"
+      />
+      {/* Mini building / castle */}
+      {isMesa ? (
+        <g>
+          <path d="M35 54 L42 28 L66 28 L75 54 Z" fill="#c2410c" stroke="#451a03" strokeWidth="2" />
+          <path d="M28 54 L28 38 M28 45 L22 45 L22 39 M28 43 L33 43 L33 38" stroke="#65a30d" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      ) : (
+        <g>
+          <rect x="34" y="34" width="42" height="22" rx="2" fill={isPink ? '#f3e8ff' : '#fff8e7'} stroke={isRune ? '#4c1d95' : '#8a6236'} strokeWidth="2" />
+          <rect x="30" y="24" width="12" height="32" rx="1.5" fill={isPink ? '#e9d5ff' : '#fef3c7'} stroke={isRune ? '#4c1d95' : '#8a6236'} strokeWidth="2" />
+          <rect x="68" y="24" width="12" height="32" rx="1.5" fill={isPink ? '#e9d5ff' : '#fef3c7'} stroke={isRune ? '#4c1d95' : '#8a6236'} strokeWidth="2" />
+          <path d="M28 26 L36 10 L44 26 Z" fill={isPink ? '#a855f7' : isRune ? '#22d3ee' : '#0ea5e9'} stroke="#1e293b" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M66 26 L74 10 L82 26 Z" fill={isPink ? '#ec4899' : isRune ? '#a855f7' : '#ef4444'} stroke="#1e293b" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M48 56 L48 44 Q55 39 62 44 L62 56 Z" fill="#7c4a1d" />
+          <line x1="55" y1="34" x2="55" y2="16" stroke="#7c2d12" strokeWidth="2" />
+          <path d="M55 16 L66 20 L55 24 Z" fill="#facc15" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 /**
- * Lightweight GPU-accelerated ambient atmosphere rendered inside the 6x6 board center.
- * Uses only transform/opacity CSS keyframes and pauses cleanly when fxQuality === 'light'.
+ * Full-viewport vibrant sky/world diorama backdrop behind Main Menu, Lobby & Match Arena.
+ */
+export function ArcadeWorldBackdrop({ themeId, fxQuality = 'full' }: BoardAtmosphereProps) {
+  const isFull = fxQuality === 'full';
+  const paused = !isFull ? 'atmosphere-paused' : '';
+
+  const bgGradient =
+    themeId === 'fantasy'
+      ? 'linear-gradient(180deg, #431987 0%, #6d28d9 42%, #0d9488 86%, #14b8a6 100%)'
+      : themeId === 'futuristic'
+        ? 'linear-gradient(180deg, #0ea5e9 0%, #4f46e5 44%, #be185d 84%, #f43f5e 100%)'
+        : themeId === 'western'
+          ? 'linear-gradient(180deg, #ea580c 0%, #f59e0b 48%, #fcd34d 84%, #fef3c7 100%)'
+          : 'linear-gradient(180deg, #0f8ad8 0%, #32b4f2 46%, #88defd 82%, #ccf2ff 100%)';
+
+  return (
+    <div
+      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden ${paused}`}
+      style={{ background: bgGradient }}
+      aria-hidden="true"
+    >
+      {/* Radiant sunburst behind center */}
+      <div
+        className="absolute inset-0 opacity-45"
+        style={{
+          background:
+            themeId === 'futuristic'
+              ? 'radial-gradient(circle at 50% 35%, rgba(103,232,249,0.75) 0%, rgba(232,121,249,0.22) 38%, transparent 72%)'
+              : themeId === 'western'
+                ? 'radial-gradient(circle at 50% 24%, rgba(254,249,195,0.92) 0%, rgba(251,191,36,0.35) 38%, transparent 70%)'
+                : 'radial-gradient(circle at 50% 30%, rgba(255,255,255,0.62) 0%, rgba(254,240,138,0.18) 36%, transparent 68%)',
+        }}
+      />
+
+      {/* World Tour & Western fluffy clouds */}
+      {(themeId === 'world_tour' || themeId === 'western' || themeId === 'fantasy') && (
+        <>
+          <MiniCloud className={`animate-sky-cloud absolute -left-8 top-[6%] w-40 sm:w-56 ${themeId === 'fantasy' ? 'opacity-25' : themeId === 'western' ? 'opacity-40' : 'opacity-90'}`} />
+          <MiniCloud
+            className={`animate-sky-cloud absolute -right-10 top-[12%] w-44 sm:w-64 ${themeId === 'fantasy' ? 'opacity-20' : themeId === 'western' ? 'opacity-35' : 'opacity-85'}`}
+          />
+          <MiniCloud className={`absolute bottom-[10%] -left-12 w-56 sm:w-72 ${themeId === 'fantasy' ? 'opacity-18' : 'opacity-70'}`} />
+          <MiniCloud className={`absolute bottom-[6%] -right-10 w-60 sm:w-80 ${themeId === 'fantasy' ? 'opacity-18' : 'opacity-75'}`} />
+        </>
+      )}
+
+      {/* Futuristic vivid cyber skyline silhouette */}
+      {themeId === 'futuristic' && (
+        <>
+          <div
+            className="absolute inset-x-0 bottom-0 h-[46%] opacity-35"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, rgba(165,243,252,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(244,114,182,0.45) 1px, transparent 1px)',
+              backgroundSize: '36px 28px',
+              transform: 'perspective(360px) rotateX(48deg)',
+              transformOrigin: 'center bottom',
+            }}
+          />
+          <svg viewBox="0 0 1200 220" className="absolute inset-x-0 bottom-[12%] w-full opacity-45" fill="none">
+            <rect x="20" y="60" width="70" height="160" fill="#1e1b4b" stroke="#22d3ee" strokeWidth="2" />
+            <rect x="110" y="25" width="90" height="195" fill="#312e81" stroke="#f472b6" strokeWidth="2" />
+            <rect x="230" y="80" width="60" height="140" fill="#1e1b4b" stroke="#fde047" strokeWidth="2" />
+            <rect x="890" y="70" width="80" height="150" fill="#1e1b4b" stroke="#22d3ee" strokeWidth="2" />
+            <rect x="990" y="18" width="96" height="202" fill="#312e81" stroke="#ec4899" strokeWidth="2" />
+            <rect x="1105" y="65" width="75" height="155" fill="#1e1b4b" stroke="#67e8f9" strokeWidth="2" />
+          </svg>
+        </>
+      )}
+
+      {/* Western desert canyon silhouette */}
+      {themeId === 'western' && (
+        <svg viewBox="0 0 1200 260" className="absolute inset-x-0 bottom-0 w-full opacity-45" fill="none">
+          <path d="M0 170 L110 110 L240 110 L320 170 L460 155 L580 190 L760 150 L880 100 L1020 100 L1120 165 L1200 150 L1200 260 L0 260 Z" fill="#9a3412" />
+          <path d="M135 190 v-42 m0 18 h-12 v-14 m12 16 h12 v-16 M1030 180 v-44 m0 18 h-12 v-14 m12 16 h12 v-16" stroke="#365314" strokeWidth="8" strokeLinecap="round" />
+        </svg>
+      )}
+
+      {/* Floating side diorama castle islands */}
+      <MiniFloatingIsland
+        variant={themeId === 'fantasy' ? 'rune' : themeId === 'western' ? 'mesa' : 'castle'}
+        className="animate-island-bob hidden sm:block absolute left-[2%] lg:left-[5%] top-[24%] w-24 lg:w-32 drop-shadow-[0_12px_18px_rgba(15,23,42,0.3)]"
+      />
+      <MiniFloatingIsland
+        variant={themeId === 'fantasy' ? 'pink' : themeId === 'western' ? 'mesa' : 'pink'}
+        className="animate-island-bob hidden sm:block absolute right-[2%] lg:right-[5%] top-[20%] w-24 lg:w-32 drop-shadow-[0_12px_18px_rgba(15,23,42,0.3)]"
+      />
+
+      {/* Festive floating coins */}
+      <FloatingCoin className="animate-coin-bob absolute left-[6%] top-[10%] h-8 w-8 sm:h-11 sm:w-11 drop-shadow-[0_4px_6px_rgba(124,45,18,0.4)]" />
+      <FloatingCoin
+        className="animate-coin-bob absolute right-[8%] top-[8%] h-7 w-7 sm:h-10 sm:w-10 drop-shadow-[0_4px_6px_rgba(124,45,18,0.4)]"
+        style={{ animationDelay: '-1.5s' }}
+      />
+      <FloatingCoin
+        className="animate-coin-bob hidden md:block absolute left-[4%] bottom-[22%] h-9 w-9 drop-shadow-[0_4px_6px_rgba(124,45,18,0.4)]"
+        style={{ animationDelay: '-2.6s' }}
+      />
+      <FloatingCoin
+        className="animate-coin-bob hidden md:block absolute right-[5%] bottom-[20%] h-9 w-9 drop-shadow-[0_4px_6px_rgba(124,45,18,0.4)]"
+        style={{ animationDelay: '-0.9s' }}
+      />
+
+      {/* Festive confetti pieces & ribbons */}
+      {isFull && (
+        <>
+          <span className="animate-confetti-flutter absolute left-[18%] top-[14%] h-2.5 w-5 rotate-12 rounded-sm bg-rose-500 shadow-sm" />
+          <span className="animate-confetti-flutter absolute right-[20%] top-[16%] h-2.5 w-5 -rotate-12 rounded-sm bg-amber-300 shadow-sm" style={{ animationDelay: '-1.8s' }} />
+          <span className="animate-confetti-flutter absolute left-[12%] top-[52%] h-3 w-3 rotate-45 rounded-xs bg-emerald-400 shadow-sm" style={{ animationDelay: '-3.1s' }} />
+          <span className="animate-confetti-flutter absolute right-[13%] top-[56%] h-3 w-3 rotate-45 rounded-xs bg-fuchsia-400 shadow-sm" style={{ animationDelay: '-2.3s' }} />
+          <span className="animate-confetti-flutter absolute left-[24%] bottom-[16%] h-2 w-4 -rotate-6 rounded-sm bg-sky-300 shadow-sm" style={{ animationDelay: '-0.7s' }} />
+          <span className="animate-confetti-flutter absolute right-[26%] bottom-[14%] h-2 w-4 rotate-12 rounded-sm bg-yellow-300 shadow-sm" style={{ animationDelay: '-4.2s' }} />
+        </>
+      )}
+
+      {/* Fantasy fireflies */}
+      {themeId === 'fantasy' && isFull && (
+        <>
+          <span className="atmosphere-float-up absolute left-[14%] bottom-[18%] h-2.5 w-2.5 rounded-full bg-amber-200 shadow-[0_0_12px_#fde047]" />
+          <span className="atmosphere-float-up absolute right-[16%] bottom-[26%] h-2 w-2 rounded-full bg-emerald-200 shadow-[0_0_12px_#34d399]" style={{ animationDelay: '-2.5s' }} />
+          <span className="atmosphere-float-up absolute left-[32%] bottom-[12%] h-2 w-2 rounded-full bg-fuchsia-200 shadow-[0_0_12px_#e879f9]" style={{ animationDelay: '-4.1s' }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Lightweight ambient atmosphere rendered inside the 6x6 board center.
  */
 export function BoardAtmosphere({ themeId, fxQuality }: BoardAtmosphereProps) {
   const pausedClass = fxQuality === 'light' ? 'atmosphere-paused' : '';
@@ -19,27 +236,10 @@ export function BoardAtmosphere({ themeId, fxQuality }: BoardAtmosphereProps) {
         className={`pointer-events-none absolute inset-0 overflow-hidden rounded-xl sm:rounded-2xl ${pausedClass}`}
         aria-hidden="true"
       >
-        {/* Rotating subtle golden globe latitude rings */}
-        <div className="atmosphere-spin absolute left-1/2 top-1/2 -ml-28 -mt-28 sm:-ml-44 sm:-mt-44 h-56 w-56 sm:h-88 sm:w-88 opacity-20">
-          <svg viewBox="0 0 240 240" className="h-full w-full" fill="none">
-            <circle cx="120" cy="120" r="106" stroke="#fde68a" strokeWidth="1.2" strokeDasharray="6 8" />
-            <ellipse cx="120" cy="120" rx="106" ry="44" stroke="#5eead4" strokeWidth="1" strokeDasharray="4 6" />
-            <ellipse cx="120" cy="120" rx="44" ry="106" stroke="#38bdf8" strokeWidth="1" strokeDasharray="4 6" />
-          </svg>
-        </div>
-
-        {/* Soft drifting high-altitude clouds */}
-        <div className="atmosphere-drift absolute top-[12%] -left-12 h-8 w-28 sm:h-11 sm:w-40 rounded-full bg-white/[0.06] blur-md" />
-        <div
-          className="atmosphere-drift absolute bottom-[18%] -left-16 h-7 w-24 sm:h-10 sm:w-36 rounded-full bg-sky-200/[0.07] blur-md"
-          style={{ animationDelay: '-7s', animationDuration: '20s' }}
-        />
-
-        {/* Tiny golden airplane light trail sweeping diagonally */}
         {fxQuality === 'full' && (
-          <div className="atmosphere-flight absolute left-0 top-[24%] flex items-center gap-1 opacity-55">
-            <span className="h-[1.5px] w-10 sm:w-14 bg-gradient-to-r from-transparent via-amber-200/60 to-amber-100 rounded-full" />
-            <span className="text-[10px] sm:text-xs drop-shadow-[0_0_6px_rgba(253,224,71,0.9)]">✈️</span>
+          <div className="atmosphere-flight absolute left-0 top-[14%] flex items-center gap-1 opacity-75">
+            <span className="h-[2px] w-10 sm:w-14 bg-gradient-to-r from-transparent via-white/80 to-white rounded-full" />
+            <span className="text-[11px] sm:text-xs drop-shadow-[0_1px_2px_rgba(15,23,42,0.5)]">✈️</span>
           </div>
         )}
       </div>
@@ -52,38 +252,16 @@ export function BoardAtmosphere({ themeId, fxQuality }: BoardAtmosphereProps) {
         className={`pointer-events-none absolute inset-0 overflow-hidden rounded-xl sm:rounded-2xl ${pausedClass}`}
         aria-hidden="true"
       >
-        {/* Slowly rotating arcane rune circle */}
-        <div className="atmosphere-spin absolute left-1/2 top-1/2 -ml-32 -mt-32 sm:-ml-48 sm:-mt-48 h-64 w-64 sm:h-96 sm:w-96 opacity-30">
+        <div className="atmosphere-spin absolute left-1/2 top-1/2 -ml-32 -mt-32 sm:-ml-48 sm:-mt-48 h-64 w-64 sm:h-96 sm:w-96 opacity-35">
           <svg viewBox="0 0 260 260" className="h-full w-full" fill="none">
-            <circle cx="130" cy="130" r="118" stroke="#c084fc" strokeWidth="1.2" strokeDasharray="3 7" />
-            <circle cx="130" cy="130" r="94" stroke="#34d399" strokeWidth="1" strokeDasharray="10 6" />
-            <polygon points="130,22 224,184 36,184" stroke="#fbbf24" strokeOpacity="0.4" strokeWidth="1" />
-            <polygon points="130,238 224,76 36,76" stroke="#c084fc" strokeOpacity="0.35" strokeWidth="1" />
+            <circle cx="130" cy="130" r="118" stroke="#fef08a" strokeWidth="1.5" strokeDasharray="4 8" />
+            <circle cx="130" cy="130" r="94" stroke="#a7f3d0" strokeWidth="1.2" strokeDasharray="10 6" />
           </svg>
         </div>
-
-        {/* Enchanted forest mist bands */}
-        <div className="atmosphere-drift absolute bottom-[10%] -left-14 h-12 w-40 sm:h-16 sm:w-56 rounded-full bg-emerald-400/10 blur-xl" />
-        <div
-          className="atmosphere-drift absolute top-[14%] -left-12 h-10 w-32 sm:h-14 sm:w-48 rounded-full bg-purple-400/12 blur-xl"
-          style={{ animationDelay: '-5s', animationDuration: '19s' }}
-        />
-
-        {/* Floating mana wisps */}
         {fxQuality === 'full' && (
           <>
-            <span
-              className="atmosphere-float-up absolute left-[18%] bottom-6 h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_10px_#34d399]"
-              style={{ animationDelay: '0s' }}
-            />
-            <span
-              className="atmosphere-float-up absolute left-[46%] bottom-4 h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fbbf24]"
-              style={{ animationDelay: '-2.2s', animationDuration: '6.5s' }}
-            />
-            <span
-              className="atmosphere-float-up absolute left-[76%] bottom-8 h-2 w-2 rounded-full bg-purple-300 shadow-[0_0_10px_#c084fc]"
-              style={{ animationDelay: '-4.1s', animationDuration: '7.5s' }}
-            />
+            <span className="atmosphere-float-up absolute left-[18%] bottom-6 h-2 w-2 rounded-full bg-yellow-200 shadow-[0_0_10px_#fde047]" />
+            <span className="atmosphere-float-up absolute left-[76%] bottom-8 h-2 w-2 rounded-full bg-fuchsia-200 shadow-[0_0_10px_#e879f9]" style={{ animationDelay: '-3.1s' }} />
           </>
         )}
       </div>
@@ -96,96 +274,31 @@ export function BoardAtmosphere({ themeId, fxQuality }: BoardAtmosphereProps) {
         className={`pointer-events-none absolute inset-0 overflow-hidden rounded-xl sm:rounded-2xl ${pausedClass}`}
         aria-hidden="true"
       >
-        {/* Perspective neon cyber grid */}
         <div
-          className="atmosphere-pulse absolute inset-0 opacity-25"
+          className="atmosphere-pulse absolute inset-0 opacity-30"
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(236,72,153,0.18) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(255,255,255,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px)',
             backgroundSize: '26px 26px',
           }}
         />
-
-        {/* Rotating holographic scanner reticle */}
-        <div className="atmosphere-spin absolute left-1/2 top-1/2 -ml-28 -mt-28 sm:-ml-44 sm:-mt-44 h-56 w-56 sm:h-88 sm:w-88 opacity-30">
-          <svg viewBox="0 0 240 240" className="h-full w-full" fill="none">
-            <circle cx="120" cy="120" r="102" stroke="#22d3ee" strokeWidth="1.2" strokeDasharray="18 8 4 8" />
-            <circle cx="120" cy="120" r="78" stroke="#ec4899" strokeWidth="1" strokeDasharray="6 10" />
-            <path d="M120 10v16M120 214v16M10 120h16M214 120h16" stroke="#a3e635" strokeWidth="1.6" />
-          </svg>
-        </div>
-
-        {/* Flying horizontal data packets */}
         {fxQuality === 'full' && (
           <>
-            <span
-              className="atmosphere-data-stream absolute top-[22%] left-0 h-[2px] w-14 sm:w-20 rounded-full bg-gradient-to-r from-transparent via-cyan-300 to-lime-300"
-              style={{ animationDelay: '0s' }}
-            />
-            <span
-              className="atmosphere-data-stream absolute top-[72%] left-0 h-[2px] w-16 sm:w-24 rounded-full bg-gradient-to-r from-transparent via-fuchsia-400 to-cyan-300"
-              style={{ animationDelay: '-2.8s', animationDuration: '5.5s' }}
-            />
+            <span className="atmosphere-data-stream absolute top-[22%] left-0 h-[2.5px] w-16 rounded-full bg-gradient-to-r from-transparent via-yellow-200 to-cyan-100" />
+            <span className="atmosphere-data-stream absolute top-[72%] left-0 h-[2.5px] w-20 rounded-full bg-gradient-to-r from-transparent via-pink-200 to-white" style={{ animationDelay: '-2.6s' }} />
           </>
         )}
       </div>
     );
   }
 
-  // western
   return (
     <div
       className={`pointer-events-none absolute inset-0 overflow-hidden rounded-xl sm:rounded-2xl ${pausedClass}`}
       aria-hidden="true"
     >
-      {/* Warm desert sunset glow */}
-      <div
-        className="atmosphere-pulse absolute left-1/2 top-[28%] -translate-x-1/2 -translate-y-1/2 h-40 w-40 sm:h-60 sm:w-60 rounded-full opacity-35 blur-2xl"
-        style={{ background: 'radial-gradient(circle, rgba(251,146,60,0.65) 0%, transparent 70%)' }}
-      />
-
-      {/* Subtle cactus & canyon horizon + frontier compass */}
-      <svg
-        viewBox="0 0 400 400"
-        className="absolute inset-0 h-full w-full opacity-20"
-        fill="none"
-      >
-        <path
-          d="M0 330l58-28 52 18 74-36 70 28 66-22 80 34v76H0v-70Z"
-          fill="#fbbf24"
-          fillOpacity="0.16"
-        />
-        {/* Minimal saguaro cactus silhouettes */}
-        <path
-          d="M48 314v-32m0 14h-8v-10m8 14h8v-12M348 312v-36m0 16h-9v-11m9 15h9v-10"
-          stroke="#fde68a"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeOpacity="0.55"
-        />
-      </svg>
-
-      {/* Slowly spinning sheriff compass star */}
-      <div className="atmosphere-spin absolute left-1/2 top-1/2 -ml-28 -mt-28 sm:-ml-44 sm:-mt-44 h-56 w-56 sm:h-88 sm:w-88 opacity-18">
-        <svg viewBox="0 0 240 240" className="h-full w-full" fill="none">
-          <circle cx="120" cy="120" r="102" stroke="#fbbf24" strokeWidth="1.2" strokeDasharray="5 7" />
-          <path d="M120 12l8 22h-16l8-22ZM120 228l8-22h-16l8 22Z" fill="#fde68a" fillOpacity="0.5" />
-        </svg>
-      </div>
-
-      {/* Golden canyon dust particles drifting across */}
       {fxQuality === 'full' && (
-        <>
-          <div className="atmosphere-drift absolute top-[28%] -left-14 h-7 w-28 sm:h-10 sm:w-44 rounded-full bg-amber-300/[0.08] blur-md" />
-          <span
-            className="atmosphere-float-up absolute left-[24%] bottom-6 h-1.5 w-1.5 rounded-full bg-amber-200/80 shadow-[0_0_6px_#fde68a]"
-            style={{ animationDelay: '-1s' }}
-          />
-          <span
-            className="atmosphere-float-up absolute left-[72%] bottom-5 h-1.5 w-1.5 rounded-full bg-orange-300/80 shadow-[0_0_6px_#fdba74]"
-            style={{ animationDelay: '-3.5s', animationDuration: '7s' }}
-          />
-        </>
+        <span className="atmosphere-float-up absolute left-[24%] bottom-6 h-2 w-2 rounded-full bg-amber-100 shadow-[0_0_8px_#fef08a]" />
       )}
     </div>
   );

@@ -25,6 +25,7 @@ import { PlayerState } from '../game/rules';
 import { formatTimeHHMM, formatVoiceDuration } from '../utils/voiceRecorder';
 import { ActivityLog, LogEntry } from './ActivityLog';
 import { VoicePTTButton } from './VoicePTTButton';
+import { CharacterToken3D } from './CharacterToken3D';
 
 interface ChatPanelBodyProps {
   messages: ChatMessage[];
@@ -75,7 +76,7 @@ function ChatPanelBody({
       {/* Messages */}
       <div className="thin-scroll flex-1 overflow-y-auto px-1 space-y-2 min-h-0">
         {visibleMessages.length === 0 ? (
-          <p className="text-xs text-slate-400 text-center py-6 px-3 leading-relaxed">
+          <p className="text-xs font-bold text-[#8a5b2c] text-center py-6 px-3 leading-relaxed">
             {t.chatEmpty}
           </p>
         ) : (
@@ -86,10 +87,10 @@ function ChatPanelBody({
             return (
               <div
                 key={msg.id}
-                className="flex items-start gap-2 rounded-xl bg-white/[0.05] border border-white/[0.06] px-2.5 py-1.5"
+                className="flex items-start gap-2 rounded-xl bg-white/90 border border-amber-300/75 px-2.5 py-1.5 shadow-sm"
               >
                 <span
-                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/75 text-xs leading-none"
+                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white text-xs leading-none shadow-sm"
                   style={{ backgroundColor: msg.senderColor }}
                 >
                   {msg.senderAvatar}
@@ -98,27 +99,27 @@ function ChatPanelBody({
                   <div className="flex items-baseline justify-between gap-1.5">
                     <div className="flex items-baseline gap-1 min-w-0">
                       <span
-                        className="truncate text-[11px] font-extrabold"
+                        className="truncate text-[11px] font-black"
                         style={{ color: msg.senderColor }}
                       >
                         {msg.senderName}
                       </span>
                       {msg.type === 'quick' && (
-                        <span className="text-[9px] text-amber-300/80 font-semibold">•</span>
+                        <span className="text-[9px] text-amber-600 font-black">•</span>
                       )}
                     </div>
-                    <span className="text-[9px] font-mono text-slate-400 shrink-0">
+                    <span className="text-[9px] font-mono font-bold text-[#9a6a32] shrink-0">
                       {formatTimeHHMM(msg.createdAt)}
                     </span>
                   </div>
 
                   {isVoice ? (
-                    <div className="mt-1 flex items-center gap-2 rounded-xl bg-black/25 border border-white/10 px-2 py-1.5">
+                    <div className="mt-1 flex items-center gap-2 rounded-xl bg-amber-100/90 border border-amber-400/70 px-2 py-1.5">
                       <button
                         type="button"
                         onClick={() => onTogglePlayVoice(msg)}
                         aria-label={isPlayingThis ? t.voiceStopBtn : t.voicePlayBtn}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400/90 text-slate-950 hover:bg-amber-300 active:scale-90 transition"
+                        className="arcade-btn arcade-btn-gold flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
                       >
                         {isPlayingThis ? (
                           <Pause className="h-3.5 w-3.5" />
@@ -135,7 +136,7 @@ function ChatPanelBody({
                             <span
                               key={idx}
                               className={`flex-1 rounded-full transition-colors ${
-                                filled ? 'bg-amber-300' : 'bg-white/25'
+                                filled ? 'bg-amber-600' : 'bg-amber-400/50'
                               } ${isPlayingThis ? 'animate-pulse' : ''}`}
                               style={{ height: `${h}%` }}
                             />
@@ -143,7 +144,7 @@ function ChatPanelBody({
                         })}
                       </div>
 
-                      <span className="font-mono text-[10px] font-bold text-amber-200 shrink-0 tabular-nums">
+                      <span className="font-mono text-[10px] font-black text-amber-900 shrink-0 tabular-nums">
                         {formatVoiceDuration(msg.durationMs ?? 0)}
                       </span>
                     </div>
@@ -152,7 +153,7 @@ function ChatPanelBody({
                       className={
                         msg.type === 'emote'
                           ? 'text-xl leading-tight mt-0.5'
-                          : 'text-xs text-slate-100 leading-snug break-words'
+                          : 'text-xs font-bold text-[#3b2109] leading-snug break-words'
                       }
                     >
                       {msg.content}
@@ -168,7 +169,7 @@ function ChatPanelBody({
 
       {/* Cooldown Hint */}
       {cooldownNotice && (
-        <div className="mt-1.5 text-center text-[10px] font-semibold text-amber-300">
+        <div className="mt-1.5 text-center text-[10px] font-black text-amber-800">
           {t.cooldownNotice}
         </div>
       )}
@@ -182,7 +183,7 @@ function ChatPanelBody({
               key={q.id}
               type="button"
               onClick={() => onSendQuick(q.id, label)}
-              className="shrink-0 rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-1 text-[10.5px] font-semibold text-slate-100 hover:bg-amber-400/20 hover:border-amber-300/50 active:scale-95 transition whitespace-nowrap"
+              className="arcade-btn arcade-btn-cream shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-black whitespace-nowrap"
             >
               {label}
             </button>
@@ -199,7 +200,7 @@ function ChatPanelBody({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t.chatPlaceholder}
           aria-label={t.chatPlaceholder}
-          className="flex-1 min-w-0 rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-300/60"
+          className="flex-1 min-w-0 rounded-xl bg-white border-2 border-amber-300 px-3 py-2 text-xs font-bold text-[#3b2109] placeholder:text-[#b08659] focus:outline-none focus:border-amber-600"
         />
         <VoicePTTButton
           variant="mini"
@@ -210,7 +211,7 @@ function ChatPanelBody({
           type="submit"
           disabled={!draft.trim()}
           aria-label={t.chatSend}
-          className="gold-cta flex h-9 w-9 shrink-0 items-center justify-center rounded-xl disabled:opacity-40 transition"
+          className="arcade-btn arcade-btn-gold flex h-9 w-9 shrink-0 items-center justify-center rounded-xl disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
         </button>
@@ -266,23 +267,23 @@ export function SocialHubDesktop({
 
   return (
     <div className="flex flex-col gap-2.5 w-full h-full min-h-0 max-h-[660px]">
-      <div className="glass-panel flex flex-col rounded-2xl p-3.5 flex-1 min-h-[340px]">
+      <div className="arcade-panel flex flex-col rounded-[24px] p-3.5 flex-1 min-h-[340px]">
         {/* Segmented Control Tabs + Auto-Play Voice + Mute Chat */}
         <div className="mb-2.5 flex items-center gap-1.5 shrink-0">
-          <div className="flex-1 grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1 border border-white/10">
+          <div className="flex-1 grid grid-cols-2 gap-1 rounded-xl bg-amber-100/90 p-1 border-2 border-amber-300/80">
             <button
               type="button"
               onClick={() => onChangeTab('chat')}
-              className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-bold transition ${
+              className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-black transition ${
                 activeTab === 'chat'
-                  ? 'bg-white/18 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#3b2109] shadow-sm border border-amber-300'
+                  : 'text-[#8a5b2c] hover:text-[#3b2109]'
               }`}
             >
               <MessageCircle className="h-3.5 w-3.5" />
               <span>{t.socialChatTab}</span>
               {unreadCount > 0 && activeTab !== 'chat' && (
-                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -290,10 +291,10 @@ export function SocialHubDesktop({
             <button
               type="button"
               onClick={() => onChangeTab('log')}
-              className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-bold transition ${
+              className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-black transition ${
                 activeTab === 'log'
-                  ? 'bg-white/18 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#3b2109] shadow-sm border border-amber-300'
+                  : 'text-[#8a5b2c] hover:text-[#3b2109]'
               }`}
             >
               <ScrollText className="h-3.5 w-3.5" />
@@ -307,10 +308,10 @@ export function SocialHubDesktop({
             aria-label={t.autoPlayVoice}
             title={`${t.autoPlayVoice}: ${autoPlayVoice ? 'ON' : 'OFF'}`}
             aria-pressed={autoPlayVoice}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition ${
+            className={`arcade-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
               autoPlayVoice && !chatMuted
-                ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
-                : 'bg-white/[0.06] border-white/12 text-slate-400'
+                ? 'arcade-btn-gold'
+                : 'arcade-btn-cream opacity-70'
             }`}
           >
             <Headphones className="h-3.5 w-3.5" />
@@ -321,12 +322,12 @@ export function SocialHubDesktop({
             onClick={onToggleChatMute}
             aria-label={chatMuted ? t.unmuteChat : t.muteChat}
             title={chatMuted ? t.unmuteChat : t.muteChat}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] border border-white/12 text-slate-200 hover:bg-white/15"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
           >
             {chatMuted ? (
-              <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+              <VolumeX className="h-3.5 w-3.5 text-rose-600" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+              <Volume2 className="h-3.5 w-3.5 text-emerald-700" />
             )}
           </button>
         </div>
@@ -395,21 +396,21 @@ export function MobileChatDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-40 md:hidden flex flex-col justify-end bg-transparent"
+      className="fixed inset-0 z-40 md:hidden flex flex-col justify-end bg-slate-950/35"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.chatTitle}
     >
       <div
-        className="animate-drawer-up flex flex-col h-[48dvh] min-h-[290px] w-full rounded-t-[26px] bg-[#0f172a]/90 backdrop-blur-2xl border-t border-white/20 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-18px_50px_rgba(0,0,0,0.65)]"
+        className="arcade-modal animate-drawer-up flex flex-col h-[50dvh] min-h-[295px] w-full rounded-t-[28px] rounded-b-none px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10 shrink-0">
+        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b-2 border-amber-200 shrink-0">
           <div className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-amber-300" />
-            <h2 className="text-sm font-extrabold text-white">{t.chatTitle}</h2>
+            <MessageCircle className="h-4 w-4 text-amber-700" />
+            <h2 className="text-sm font-black text-[#3b2109]">{t.chatTitle}</h2>
           </div>
           <div className="flex items-center gap-1.5">
             <button
@@ -418,10 +419,10 @@ export function MobileChatDrawer({
               aria-label={t.autoPlayVoice}
               aria-pressed={autoPlayVoice}
               title={t.autoPlayVoice}
-              className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold border transition ${
+              className={`arcade-btn flex h-8 items-center gap-1 rounded-full px-2.5 text-[10px] font-black ${
                 autoPlayVoice && !chatMuted
-                  ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
-                  : 'bg-white/10 border-white/10 text-slate-400'
+                  ? 'arcade-btn-gold'
+                  : 'arcade-btn-cream opacity-70'
               }`}
             >
               <Headphones className="h-3 w-3" />
@@ -431,19 +432,19 @@ export function MobileChatDrawer({
               type="button"
               onClick={onToggleChatMute}
               aria-label={chatMuted ? t.unmuteChat : t.muteChat}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-200"
+              className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
             >
               {chatMuted ? (
-                <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+                <VolumeX className="h-3.5 w-3.5 text-rose-600" />
               ) : (
-                <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+                <Volume2 className="h-3.5 w-3.5 text-emerald-700" />
               )}
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label={t.close}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-200"
+              className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
             >
               <X className="h-4 w-4" />
             </button>
@@ -494,29 +495,29 @@ export function EmoteTrayPopover({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center md:justify-end md:pr-6 pb-[82px] md:pb-6 pointer-events-auto"
+      className="fixed inset-0 z-40 flex items-end justify-center md:justify-end md:pr-6 pb-[86px] md:pb-6 pointer-events-auto"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-drawer-up w-[calc(100%-24px)] max-w-[360px] rounded-2xl bg-[#10192c]/94 backdrop-blur-2xl border border-white/20 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.72)]"
+        className="arcade-modal animate-drawer-up w-[calc(100%-24px)] max-w-[360px] rounded-[24px] p-3.5"
         role="dialog"
         aria-label={t.emoteTrayTitle}
       >
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-extrabold text-white">{t.emoteTrayTitle}</span>
+          <span className="text-xs font-black text-[#3b2109]">{t.emoteTrayTitle}</span>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-slate-300"
+            className="arcade-btn arcade-btn-cream flex h-6 w-6 items-center justify-center rounded-full"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* 6 Sound Emotes */}
-        <div className="text-[10px] font-bold text-slate-400 mb-1.5">{t.soundEmotesLabel}</div>
+        <div className="text-[10px] font-black text-[#7c4d1e] mb-1.5">{t.soundEmotesLabel}</div>
         <div className="grid grid-cols-6 gap-1.5 mb-3">
           {SOUND_EMOTES.map((em) => (
             <button
@@ -528,7 +529,7 @@ export function EmoteTrayPopover({
               }}
               title={language === 'id' ? em.labelId : em.labelEn}
               aria-label={language === 'id' ? em.labelId : em.labelEn}
-              className="flex flex-col items-center justify-center rounded-xl bg-white/[0.07] border border-white/10 py-1.5 hover:bg-white/15 active:scale-90 transition"
+              className="arcade-btn arcade-btn-cream flex flex-col items-center justify-center rounded-xl py-1.5"
             >
               <span className="text-xl leading-none">{em.emoji}</span>
             </button>
@@ -536,7 +537,7 @@ export function EmoteTrayPopover({
         </div>
 
         {/* 4 Throwable Items */}
-        <div className="text-[10px] font-bold text-slate-400 mb-1.5">{t.throwablesLabel}</div>
+        <div className="text-[10px] font-black text-[#7c4d1e] mb-1.5">{t.throwablesLabel}</div>
         <div className="grid grid-cols-4 gap-1.5 mb-2">
           {THROWABLE_ITEMS.map((item) => {
             const active = selectedThrow === item.id;
@@ -552,14 +553,12 @@ export function EmoteTrayPopover({
                     setSelectedThrow(active ? null : item.id);
                   }
                 }}
-                className={`flex flex-col items-center justify-center rounded-xl border py-1.5 active:scale-90 transition ${
-                  active
-                    ? 'bg-amber-400/25 border-amber-300/70'
-                    : 'bg-white/[0.07] border-white/10 hover:bg-white/15'
+                className={`arcade-btn flex flex-col items-center justify-center rounded-xl py-1.5 ${
+                  active ? 'arcade-btn-gold' : 'arcade-btn-cream'
                 }`}
               >
                 <span className="text-lg leading-none">{item.emoji}</span>
-                <span className="text-[9.5px] font-bold text-slate-200 mt-0.5">
+                <span className="text-[9.5px] font-black mt-0.5">
                   {language === 'id' ? item.labelId : item.labelEn}
                 </span>
               </button>
@@ -569,8 +568,8 @@ export function EmoteTrayPopover({
 
         {/* 1-tap Target Picker when throwing with 2+ rivals */}
         {selectedThrow && targets.length > 0 && (
-          <div className="mb-2.5 rounded-xl bg-black/30 border border-white/10 p-2">
-            <div className="text-[9.5px] font-semibold text-amber-200 mb-1.5">
+          <div className="arcade-card mb-2.5 rounded-xl p-2">
+            <div className="text-[9.5px] font-black text-amber-800 mb-1.5">
               {t.pickTargetLabel}
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -582,9 +581,9 @@ export function EmoteTrayPopover({
                     onThrowItem(selectedThrow, target.id);
                     onClose();
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-amber-400/25 active:scale-95"
+                  className="arcade-btn arcade-btn-cream inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-black"
                 >
-                  <span>{target.avatar}</span>
+                  <CharacterToken3D avatar={target.avatar} size="xs" portraitOnly />
                   <span>{target.name}</span>
                 </button>
               ))}
@@ -594,7 +593,7 @@ export function EmoteTrayPopover({
 
         {/* Quick Chat Shortcut Chips (Online only) */}
         {showQuickChips && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-white/10">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-amber-200">
             {QUICK_CHATS.slice(0, 5).map((q) => {
               const label = language === 'id' ? q.labelId : q.labelEn;
               return (
@@ -605,7 +604,7 @@ export function EmoteTrayPopover({
                     onSendQuick(q.id, label);
                     onClose();
                   }}
-                  className="shrink-0 rounded-full bg-white/[0.08] border border-white/12 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:bg-amber-400/20 whitespace-nowrap"
+                  className="arcade-btn arcade-btn-cream shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black whitespace-nowrap"
                 >
                   {label}
                 </button>
@@ -615,7 +614,7 @@ export function EmoteTrayPopover({
         )}
 
         {cooldownNotice && (
-          <p className="mt-1.5 text-center text-[10px] font-semibold text-amber-300">
+          <p className="mt-1.5 text-center text-[10px] font-black text-amber-800">
             {t.cooldownNotice}
           </p>
         )}
@@ -649,7 +648,7 @@ export function PlayerSocialPopover({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-[2px] p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -657,25 +656,25 @@ export function PlayerSocialPopover({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel-strong w-full max-w-[290px] rounded-3xl p-4 border border-white/20 shadow-2xl"
+        className="arcade-modal w-full max-w-[298px] rounded-[28px] p-4"
       >
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white text-base"
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white shadow overflow-hidden"
               style={{
-                background: `radial-gradient(circle at 30% 30%, ${target.lightColor}, ${target.color} 78%)`,
+                background: `radial-gradient(circle at 30% 30%, ${target.lightColor}, ${target.color} 80%)`,
               }}
             >
-              {target.avatar}
-            </span>
-            <span className="truncate text-sm font-extrabold text-white">{target.name}</span>
+              <CharacterToken3D avatar={target.avatar} size="xs" portraitOnly />
+            </div>
+            <span className="truncate text-sm font-black text-[#3b2109]">{target.name}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-slate-300"
+            className="arcade-btn arcade-btn-cream flex h-7 w-7 items-center justify-center rounded-full"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -692,10 +691,10 @@ export function PlayerSocialPopover({
                 onClose();
               }}
               aria-label={language === 'id' ? item.labelId : item.labelEn}
-              className="flex flex-col items-center justify-center rounded-2xl bg-white/[0.08] border border-white/12 py-2 hover:bg-amber-400/20 hover:border-amber-300/50 active:scale-90 transition"
+              className="arcade-btn arcade-btn-cream flex flex-col items-center justify-center rounded-2xl py-2"
             >
               <span className="text-xl leading-none">{item.emoji}</span>
-              <span className="text-[9.5px] font-bold text-slate-200 mt-1">
+              <span className="text-[9.5px] font-black mt-1">
                 {language === 'id' ? item.labelId : item.labelEn}
               </span>
             </button>
@@ -710,7 +709,7 @@ export function PlayerSocialPopover({
               onOpenTrade();
               onClose();
             }}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-300/50 bg-amber-400/20 hover:bg-amber-400/30 py-2 text-xs font-extrabold text-amber-100 disabled:opacity-45 active:scale-95 transition"
+            className="arcade-btn arcade-btn-gold flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black disabled:opacity-45"
           >
             <Handshake className="h-3.5 w-3.5" />
             <span>{t.tradeBtn}</span>
@@ -723,10 +722,8 @@ export function PlayerSocialPopover({
                 onToggleMute();
                 onClose();
               }}
-              className={`flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-bold transition ${
-                isMuted
-                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
-                  : 'border-white/15 bg-white/10 text-slate-100 hover:bg-white/15'
+              className={`arcade-btn flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-black ${
+                isMuted ? 'arcade-btn-emerald' : 'arcade-btn-cream'
               }`}
             >
               {isMuted ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}

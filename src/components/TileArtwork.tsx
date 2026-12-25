@@ -850,7 +850,7 @@ export function BuildingModel3D({
   );
 }
 
-/** Luxury themed center board felt with theme atmosphere, emblems & 3D Chaos Deck */
+/** Living festive 6x6 center board diorama with mini 3D castle, path, trees & tilted CHAOS deck */
 export function BoardCenterBackdrop({
   theme,
   chaosDeckActive,
@@ -864,32 +864,19 @@ export function BoardCenterBackdrop({
 }) {
   return (
     <>
-      {/* Theme felt table gradient */}
+      {/* Theme diorama ground */}
       <div
         className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl transition-all duration-500"
         style={{ background: theme.feltBackground }}
       />
 
-      {/* Fine geometric felt weave texture + themed inner frame */}
+      {/* Crisp inner wooden/stone border bevel */}
       <div
-        className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl opacity-25"
-        style={{
-          backgroundImage:
-            theme.id === 'futuristic'
-              ? 'linear-gradient(rgba(34,211,238,0.14) 1px, transparent 1px)'
-              : 'radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)',
-          backgroundSize: '14px 14px',
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-2.5 sm:inset-3.5 rounded-lg sm:rounded-xl border shadow-[inset_0_0_24px_rgba(0,0,0,0.45)]"
+        className="pointer-events-none absolute inset-1.5 sm:inset-2.5 rounded-lg sm:rounded-xl border-2 shadow-[inset_0_3px_10px_rgba(15,23,42,0.22)]"
         style={{ borderColor: theme.feltBorderColor }}
       />
 
-      {/* Lightweight GPU animated ambient atmosphere */}
-      <BoardAtmosphere themeId={theme.id} fxQuality={fxQuality} />
-
-      {/* Theme Crest & Corner Filigree */}
+      {/* Theme-specific ground details: winding path, meadow bushes, mini 3D castle */}
       <svg
         viewBox="0 0 400 400"
         className="pointer-events-none absolute inset-0 h-full w-full rounded-xl sm:rounded-2xl"
@@ -897,60 +884,212 @@ export function BoardCenterBackdrop({
         aria-hidden="true"
       >
         {theme.id === 'world_tour' && (
-          <g fill="#5eead4" fillOpacity="0.08">
-            <path d="M52 132c14-14 38-18 54-8 14 8 18 26 8 38-8 10-20 12-22 24-2 10 8 18 18 22 10 4 14 18 6 28-8 10-24 12-30 2-6-10-2-22-12-32-12-12-30-16-32-34-2-16 0-30 10-40Z" />
-            <path d="M166 106c22-10 52-6 66 8 14 12 28 6 48 10 22 4 44 18 44 38 0 18-16 32-32 32-12 0-18-8-28-6-10 2-12 16-6 26 6 10 4 24-8 30-12 6-26-2-32-16-6-14-4-28-14-36-12-10-30-8-40-20-12-14-16-54 2-66Z" />
-            <path d="M298 226c16-6 34 2 40 16 6 14-4 30-18 34-14 4-32-4-34-18-2-14 0-26 12-32Z" />
+          <g>
+            {/* Sunny grass highlights */}
+            <ellipse cx="200" cy="205" rx="160" ry="135" fill="#bef264" fillOpacity="0.32" />
+            <circle cx="95" cy="115" r="28" fill="#4ade80" fillOpacity="0.4" />
+            <circle cx="315" cy="295" r="34" fill="#4ade80" fillOpacity="0.36" />
+            {/* Winding cream cobblestone path */}
+            <path
+              d="M200 112 C180 155, 225 182, 202 225 C178 270, 145 315, 162 396"
+              stroke="#fef3c7"
+              strokeWidth="44"
+              strokeLinecap="round"
+            />
+            <path
+              d="M200 112 C180 155, 225 182, 202 225 C178 270, 145 315, 162 396"
+              stroke="#e6cfa3"
+              strokeWidth="36"
+              strokeLinecap="round"
+              strokeDasharray="16 14"
+              strokeOpacity="0.65"
+            />
+            {/* Secondary garden footpath */}
+            <path
+              d="M110 218 C150 222, 175 232, 202 225"
+              stroke="#fef3c7"
+              strokeWidth="18"
+              strokeLinecap="round"
+            />
+            {/* Mini decorative trees around edges */}
+            {[
+              { x: 58, y: 120, r: 17 },
+              { x: 84, y: 92, r: 13 },
+              { x: 325, y: 132, r: 18 },
+              { x: 348, y: 168, r: 13 },
+              { x: 54, y: 292, r: 16 },
+              { x: 82, y: 318, r: 12 },
+              { x: 332, y: 288, r: 17 },
+              { x: 300, y: 324, r: 14 },
+            ].map((tree, idx) => (
+              <g key={idx}>
+                <ellipse cx={tree.x + 2} cy={tree.y + tree.r - 1} rx={tree.r * 0.8} ry={tree.r * 0.32} fill="#14532d" fillOpacity="0.32" />
+                <rect x={tree.x - 3} y={tree.y + 4} width="6" height={tree.r * 0.65} rx="2" fill="#854d0e" />
+                <circle cx={tree.x} cy={tree.y} r={tree.r} fill="#16a34a" stroke="#14532d" strokeWidth="2" />
+                <circle cx={tree.x - tree.r * 0.28} cy={tree.y - tree.r * 0.28} r={tree.r * 0.45} fill="#4ade80" />
+              </g>
+            ))}
           </g>
         )}
 
-        {/* Corner Filigree */}
-        <g stroke={theme.feltEmblemColor} strokeOpacity="0.32" strokeWidth="1.4">
-          <path d="M22 44V22h22M22 22l12 12" />
-          <path d="M378 44V22h-22M378 22l-12 12" />
-          <path d="M22 356v22h22M22 378l12-12" />
-          <path d="M378 356v22h-22M378 378l-12-12" />
-          <circle cx="200" cy="200" r="142" strokeDasharray="4 6" strokeOpacity="0.16" />
+        {theme.id === 'fantasy' && (
+          <g>
+            <ellipse cx="200" cy="205" rx="158" ry="135" fill="#5eead4" fillOpacity="0.22" />
+            <path d="M200 112 C182 175, 224 225, 200 396" stroke="#e9d5ff" strokeWidth="36" strokeLinecap="round" strokeOpacity="0.55" />
+            <circle cx="70" cy="112" r="14" fill="#a855f7" stroke="#f3e8ff" strokeWidth="2" />
+            <circle cx="330" cy="138" r="15" fill="#2dd4bf" stroke="#ccfbf1" strokeWidth="2" />
+            <circle cx="64" cy="296" r="14" fill="#10b981" stroke="#a7f3d0" strokeWidth="2" />
+            <circle cx="332" cy="296" r="16" fill="#ec4899" stroke="#fce7f3" strokeWidth="2" />
+          </g>
+        )}
+
+        {theme.id === 'futuristic' && (
+          <g>
+            <circle cx="200" cy="200" r="132" stroke="#fef08a" strokeWidth="3" strokeDasharray="16 10" strokeOpacity="0.55" />
+            <circle cx="200" cy="200" r="98" stroke="#67e8f9" strokeWidth="2.5" strokeOpacity="0.6" />
+            <path d="M200 20 V380 M20 200 H380" stroke="#e0f2fe" strokeWidth="2" strokeOpacity="0.25" />
+          </g>
+        )}
+
+        {theme.id === 'western' && (
+          <g>
+            <ellipse cx="200" cy="205" rx="158" ry="135" fill="#fde68a" fillOpacity="0.34" />
+            <path d="M200 115 C175 180, 232 230, 198 396" stroke="#fef3c7" strokeWidth="36" strokeLinecap="round" strokeOpacity="0.68" />
+            {/* Mini cacti */}
+            <path d="M58 135 v-28 m0 12 h-8 v-10 m8 12 h8 v-11 M336 155 v-28 m0 12 h-8 v-10 m8 12 h8 v-11 M62 308 v-26 m0 12 h-8 v-10 m8 12 h8 v-10" stroke="#4d7c0f" strokeWidth="6" strokeLinecap="round" />
+            <circle cx="328" cy="306" r="14" fill="#b45309" stroke="#78350f" strokeWidth="2" />
+          </g>
+        )}
+
+        {/* Mini 3D Castle / Citadel / Fort Centerpiece in upper-middle of center diorama */}
+        <g transform="translate(132, 22) scale(0.92)">
+          {/* Castle ground shadow */}
+          <ellipse cx="74" cy="96" rx="58" ry="14" fill="#0f172a" fillOpacity="0.22" />
+          {/* Main walls */}
+          <rect
+            x="30"
+            y="48"
+            width="88"
+            height="48"
+            rx="4"
+            fill={theme.id === 'futuristic' ? '#e0f2fe' : theme.id === 'western' ? '#f5d0a1' : '#fffdf4'}
+            stroke={theme.id === 'futuristic' ? '#0284c7' : '#78350f'}
+            strokeWidth="2.6"
+          />
+          {/* Left & Right towers */}
+          <rect
+            x="18"
+            y="34"
+            width="24"
+            height="62"
+            rx="3"
+            fill={theme.id === 'futuristic' ? '#bae6fd' : theme.id === 'western' ? '#eab676' : '#fef3c7'}
+            stroke={theme.id === 'futuristic' ? '#0284c7' : '#78350f'}
+            strokeWidth="2.6"
+          />
+          <rect
+            x="106"
+            y="34"
+            width="24"
+            height="62"
+            rx="3"
+            fill={theme.id === 'futuristic' ? '#bae6fd' : theme.id === 'western' ? '#eab676' : '#fef3c7'}
+            stroke={theme.id === 'futuristic' ? '#0284c7' : '#78350f'}
+            strokeWidth="2.6"
+          />
+          {/* Center tall keep */}
+          <rect
+            x="56"
+            y="24"
+            width="36"
+            height="72"
+            rx="3"
+            fill={theme.id === 'futuristic' ? '#f0f9ff' : '#fffef8'}
+            stroke={theme.id === 'futuristic' ? '#0369a1' : '#78350f'}
+            strokeWidth="2.6"
+          />
+          {/* Tower roofs */}
+          <path
+            d="M14 36 L30 12 L46 36 Z"
+            fill={theme.id === 'fantasy' ? '#9333ea' : theme.id === 'futuristic' ? '#06b6d4' : theme.id === 'western' ? '#dc2626' : '#0ea5e9'}
+            stroke="#1e293b"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M102 36 L118 12 L134 36 Z"
+            fill={theme.id === 'fantasy' ? '#ec4899' : theme.id === 'futuristic' ? '#ec4899' : theme.id === 'western' ? '#d97706' : '#f43f5e'}
+            stroke="#1e293b"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M50 26 L74 -4 L98 26 Z"
+            fill={theme.id === 'fantasy' ? '#7c3aed' : theme.id === 'futuristic' ? '#2563eb' : theme.id === 'western' ? '#b45309' : '#2563eb'}
+            stroke="#1e293b"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          {/* Windows & arched gate */}
+          <path d="M62 96 V72 Q74 61 86 72 V96 Z" fill="#7c2d12" stroke="#451a03" strokeWidth="2" />
+          <circle cx="74" cy="40" r="6" fill="#fde047" stroke="#b45309" strokeWidth="2" />
+          <rect x="27" y="48" width="6" height="10" rx="3" fill="#0ea5e9" />
+          <rect x="115" y="48" width="6" height="10" rx="3" fill="#0ea5e9" />
+          {/* Golden top flag */}
+          <line x1="74" y1="-4" x2="74" y2="-16" stroke="#78350f" strokeWidth="2.4" />
+          <path d="M74 -16 L90 -11 L74 -6 Z" fill="#facc15" stroke="#92400e" strokeWidth="1.2" />
         </g>
 
-        {/* Subtle Theme Center Emblem */}
-        <text
-          x="200"
-          y="354"
-          textAnchor="middle"
-          fill={theme.feltEmblemColor}
-          fillOpacity="0.24"
-          fontSize="15"
-          fontWeight="800"
-          letterSpacing="6"
-        >
-          {theme.feltEmblemText}
-        </text>
+        {/* Bottom emblem badge */}
+        <g>
+          <rect
+            x="110"
+            y="357"
+            width="180"
+            height="26"
+            rx="13"
+            fill="rgba(15, 23, 42, 0.42)"
+            stroke="rgba(255, 255, 255, 0.35)"
+            strokeWidth="1.5"
+          />
+          <text
+            x="200"
+            y="375"
+            textAnchor="middle"
+            fill="#fffef5"
+            fillOpacity="0.96"
+            fontSize="12.5"
+            fontWeight="800"
+            letterSpacing="3.5"
+            fontFamily="Fredoka, Nunito, sans-serif"
+          >
+            {theme.feltEmblemText}
+          </text>
+        </g>
       </svg>
 
-      {/* Tilted 3D Chaos Deck Stack in upper-right corner of the center felt */}
+      {/* Lightweight GPU animated ambient atmosphere */}
+      <BoardAtmosphere themeId={theme.id} fxQuality={fxQuality} />
+
+      {/* Tilted glowing 3D Chaos Deck Stack */}
       <div
-        className={`pointer-events-none absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-10 transition-transform duration-300 ${
-          chaosDeckActive ? 'scale-110 -rotate-3' : 'rotate-[-8deg]'
+        className={`pointer-events-none absolute left-2.5 top-[34%] sm:left-4 sm:top-[32%] z-10 transition-transform duration-300 ${
+          chaosDeckActive ? 'scale-110 -rotate-3' : 'rotate-[-11deg]'
         }`}
         aria-hidden="true"
       >
-        <div className="relative h-10 w-8 sm:h-14 sm:w-11">
+        <div className="relative h-10 w-9 sm:h-16 sm:w-14">
+          <div className={`absolute inset-0 translate-x-[4px] translate-y-[4px] rounded-md sm:rounded-lg border-2 shadow-md ${theme.chaosDeckBack}`} />
+          <div className={`absolute inset-0 translate-x-[2px] translate-y-[2px] rounded-md sm:rounded-lg border-2 shadow-md ${theme.chaosDeckBack}`} />
           <div
-            className={`absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-md sm:rounded-lg border shadow-md ${theme.chaosDeckBack}`}
-          />
-          <div
-            className={`absolute inset-0 translate-x-[1.5px] translate-y-[1.5px] rounded-md sm:rounded-lg border shadow-md ${theme.chaosDeckBack}`}
-          />
-          <div
-            className={`relative flex h-full w-full flex-col items-center justify-center rounded-md sm:rounded-lg border bg-gradient-to-br px-1 shadow-[0_8px_18px_rgba(0,0,0,0.45)] transition-all ${
+            className={`relative flex h-full w-full flex-col items-center justify-center rounded-md sm:rounded-lg border-2 bg-gradient-to-br px-0.5 shadow-[0_8px_18px_rgba(88,28,135,0.5)] transition-all ${
               chaosDeckActive
-                ? 'border-amber-200 from-amber-500 via-fuchsia-600 to-indigo-700 shadow-[0_0_24px_rgba(244,114,182,0.85)]'
+                ? 'border-yellow-200 from-amber-400 via-fuchsia-500 to-purple-700 shadow-[0_0_24px_rgba(244,114,182,0.95)]'
                 : theme.chaosDeckFront
             }`}
           >
-            <span className="text-[11px] sm:text-base leading-none drop-shadow">⚡</span>
-            <span className="mt-0.5 text-[4.5px] sm:text-[6.5px] font-black tracking-wider text-amber-100 uppercase leading-none truncate max-w-full">
+            <span className="text-[12px] sm:text-lg leading-none drop-shadow">⚡</span>
+            <span className="mt-0.5 text-[5px] sm:text-[7.5px] font-black tracking-tight text-white uppercase leading-none whitespace-nowrap drop-shadow">
               {chaosLabel}
             </span>
           </div>
@@ -959,4 +1098,5 @@ export function BoardCenterBackdrop({
     </>
   );
 }
+
 

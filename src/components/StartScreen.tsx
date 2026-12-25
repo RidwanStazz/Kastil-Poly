@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   BookOpen,
   Bot,
+  Dices,
   Download,
   Globe,
   HelpCircle,
@@ -13,6 +14,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  Zap,
 } from 'lucide-react';
 import { PLAYER_AVATARS } from '../data/boardData';
 import { ChaosDeckMode } from '../data/chaosCards';
@@ -21,6 +23,9 @@ import { useBackCloser } from '../context/BackHandlerContext';
 import { useLanguage } from '../context/LanguageContext';
 import { BOARD_THEMES, useTheme } from '../context/ThemeContext';
 import { usePWAInstall } from '../utils/pwaInstall';
+import { ArcadeWorldBackdrop } from './BoardAtmosphere';
+import { CharacterToken3D } from './CharacterToken3D';
+import { KastilPolyLogo } from './KastilPolyLogo';
 import { AboutMarkOneModal, MatchSetupModal, RulesChaosModal } from './MenuModals';
 import { RankBadge } from './RankBadge';
 import { AuthModal } from './AuthModal';
@@ -70,7 +75,7 @@ export function StartScreen({
 }: StartScreenProps) {
   const { language, setLanguage, t } = useLanguage();
   const { user, connectionMode } = useAuth();
-  const { theme } = useTheme();
+  const { theme, themeId } = useTheme();
   const [setupMode, setSetupMode] = useState<'bot' | 'local' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -99,93 +104,60 @@ export function StartScreen({
     PLAYER_AVATARS.find((a) => a.id === user?.avatar_id)?.emoji ?? '👑';
 
   return (
-    <div
-      className={`relative h-[100dvh] w-full flex flex-col justify-between ${theme.arenaBgClass} px-3.5 sm:px-6 safe-top safe-bottom overflow-hidden`}
-    >
-      {/* Ambient glows */}
-      <div
-        className={`pointer-events-none absolute -top-28 -left-24 h-72 w-72 rounded-full ${theme.ambientGlowTop} blur-3xl`}
-      />
-      <div
-        className={`pointer-events-none absolute top-1/3 -right-28 h-80 w-80 rounded-full ${theme.ambientGlowBottom} blur-3xl`}
-      />
-      <div className="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-indigo-500/14 blur-3xl" />
+    <div className="relative h-[100dvh] w-full flex flex-col justify-between px-3.5 sm:px-6 safe-top safe-bottom overflow-hidden">
+      {/* Vibrant Festive Sky/World Background */}
+      <ArcadeWorldBackdrop themeId={themeId} fxQuality="full" />
 
-      {/* Top Bar */}
-      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 sm:pt-3 max-w-2xl w-full mx-auto shrink-0">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300/25 via-amber-500/15 to-slate-800/40 border border-amber-300/40 shadow-[0_6px_18px_rgba(245,196,81,0.22)]">
-            <svg viewBox="0 0 48 48" className="h-6 w-6" fill="none" aria-hidden="true">
-              <path
-                d="M10 38V22l6 4 8-12 8 12 6-4v16H10Z"
-                fill="url(#kpNavGold)"
-                stroke="#fef3c7"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              <path d="M18 38v-7a6 6 0 0 1 12 0v7" fill="#0f172a" fillOpacity="0.65" />
-              <circle cx="24" cy="10" r="2.6" fill="#fde68a" />
-              <defs>
-                <linearGradient id="kpNavGold" x1="10" y1="14" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#fde68a" />
-                  <stop offset="0.55" stopColor="#f59e0b" />
-                  <stop offset="1" stopColor="#b45309" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-white leading-none truncate">
-              Kastil Poly
-            </h1>
-            <div className="mt-0.5 text-[8.5px] sm:text-[9.5px] font-bold tracking-[0.14em] text-amber-200/85 uppercase leading-none truncate">
-              {t.brandSub}
-            </div>
-          </div>
-        </div>
+      {/* Top Utility Bar */}
+      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 max-w-2xl w-full mx-auto shrink-0">
+        {/* Mini Profile Pill */}
+        <button
+          type="button"
+          onClick={() => (user ? setProfileOpen(true) : setAuthOpen(true))}
+          aria-label={user ? user.display_name : t.menuProfileGuestCta}
+          className="arcade-btn arcade-btn-sky flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-0.5 text-[11px] font-black max-w-[140px] sm:max-w-[175px]"
+        >
+          <span className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-yellow-200 bg-white">
+            {user ? (
+              <CharacterToken3D avatar={userAvatarEmoji} size="xs" portraitOnly showPedestal={false} />
+            ) : (
+              <User className="h-3.5 w-3.5 text-sky-700" />
+            )}
+          </span>
+          <span className="truncate leading-none">
+            {user ? user.display_name : t.menuProfileGuestCta}
+          </span>
+          <span
+            className={`h-2 w-2 rounded-full border border-white shrink-0 ${
+              connectionMode === 'online' ? 'bg-emerald-400' : 'bg-amber-300'
+            }`}
+            title={connectionMode === 'online' ? t.statusOnline : t.statusOffline}
+          />
+        </button>
 
+        {/* Right Utility Buttons */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* Mini Profile Chip */}
-          <button
-            type="button"
-            onClick={() => (user ? setProfileOpen(true) : setAuthOpen(true))}
-            aria-label={user ? user.display_name : t.menuProfileGuestCta}
-            className="glass-panel flex items-center gap-1 sm:gap-1.5 rounded-full pl-1 pr-1.5 sm:pr-2 py-0.5 text-[11px] font-bold text-white hover:bg-white/15 active:scale-95 transition max-w-[100px] sm:max-w-[140px]"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/45 text-xs leading-none">
-              {user ? userAvatarEmoji : <User className="h-3.5 w-3.5 text-amber-200" />}
-            </span>
-            <span className="truncate hidden sm:inline">
-              {user ? user.display_name : t.menuProfileGuestCta}
-            </span>
-            <span
-              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                connectionMode === 'online' ? 'bg-emerald-400' : 'bg-amber-300/80'
-              }`}
-              title={connectionMode === 'online' ? t.statusOnline : t.statusOffline}
-            />
-          </button>
-
-          {/* Theme Picker Button */}
           <button
             type="button"
             data-testid="menu-theme-btn"
             onClick={() => setThemeOpen(true)}
             aria-label={t.themeBtn}
             title={t.themeBtn}
-            className="glass-panel flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-bold text-amber-100 hover:bg-white/15 active:scale-95 transition shrink-0"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-black shrink-0"
           >
-            <Palette className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <Palette className="h-3.5 w-3.5 text-amber-700 shrink-0" />
             <span className="hidden sm:inline leading-none">{theme.emoji}</span>
             <span className="hidden md:inline">{t.themeBtn}</span>
           </button>
 
-          <div className="glass-panel flex items-center rounded-full p-0.5 text-[10.5px] sm:text-[11px] font-bold">
+          <div className="arcade-pill-cream flex items-center rounded-full p-0.5 text-[10px] sm:text-[11px] font-black">
             <button
               type="button"
               onClick={() => setLanguage('id')}
               className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
-                language === 'id' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
+                language === 'id'
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'text-[#6a3f15] hover:text-amber-900'
               }`}
             >
               ID
@@ -194,7 +166,9 @@ export function StartScreen({
               type="button"
               onClick={() => setLanguage('en')}
               className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
-                language === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
+                language === 'en'
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'text-[#6a3f15] hover:text-amber-900'
               }`}
             >
               EN
@@ -205,12 +179,12 @@ export function StartScreen({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? t.audioOff : t.audioOn}
-            className="glass-panel flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/15 active:scale-95 transition"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
           >
             {muted ? (
-              <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+              <VolumeX className="h-3.5 w-3.5 text-rose-600" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+              <Volume2 className="h-3.5 w-3.5 text-emerald-700" />
             )}
           </button>
 
@@ -218,30 +192,39 @@ export function StartScreen({
             type="button"
             onClick={() => setRulesOpen(true)}
             aria-label={t.rulesModalTitle}
-            className="glass-panel flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/15 active:scale-95 transition"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
           >
-            <HelpCircle className="h-4 w-4 text-amber-200" />
+            <HelpCircle className="h-4 w-4 text-amber-800" />
           </button>
         </div>
       </header>
 
-      {/* Compact Bento Main Menu */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col justify-center max-w-2xl w-full mx-auto py-3">
-        <div className="flex flex-col gap-3 sm:gap-4 w-full">
-          {/* Row 1: Hero Spotlight Card — Mabar Online (Active) */}
-          <div className="relative overflow-hidden rounded-[24px] border border-amber-300/45 bg-gradient-to-br from-sky-500/22 via-indigo-900/35 to-amber-400/18 backdrop-blur-xl p-4 sm:p-5 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-300/22 blur-2xl" />
-            <div className="flex items-start justify-between gap-3">
+      {/* Main Festive Arcade Lobby */}
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col justify-center items-center max-w-2xl w-full mx-auto py-1 sm:py-2">
+        {/* Big Golden 3D Crowned Logo */}
+        <div className="mb-2 sm:mb-4 flex flex-col items-center shrink-0">
+          <KastilPolyLogo size="lg" showByline />
+        </div>
+
+        <div className="flex flex-col gap-2.5 sm:gap-3.5 w-full">
+          {/* Row 1: Hero Card — Mabar Online */}
+          <div className="relative overflow-hidden rounded-[26px] border-[3px] border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] via-[#0284c7] to-[#0369a1] p-3.5 sm:p-5 shadow-[0_7px_0_#082f49,0_18px_36px_-10px_rgba(15,23,42,0.45),inset_0_3px_0_rgba(255,255,255,0.5)]">
+            <Globe
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-6 -bottom-6 h-28 w-28 sm:h-36 sm:w-36 text-white opacity-[0.10]"
+              strokeWidth={1.6}
+            />
+            <div className="relative z-10 flex items-center justify-between gap-2.5 sm:gap-4 w-full">
               <div className="min-w-0 flex-1">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/50 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-emerald-100 mb-1.5 shadow-[0_0_16px_rgba(52,211,153,0.3)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-emerald-900/40 bg-emerald-400 px-2.5 py-0.5 text-[9.5px] sm:text-[10.5px] font-black tracking-wide text-emerald-950 mb-1 shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-900 animate-pulse" />
                   <span>{t.comingSoonBadge}</span>
                 </div>
-                <h2 className="flex items-center gap-2 text-lg sm:text-2xl font-extrabold text-white tracking-tight">
-                  <Globe className="h-5 w-5 sm:h-6 sm:w-6 text-sky-300 shrink-0" />
-                  <span>{t.menuOnlineTitle}</span>
+                <h2 className="flex items-center gap-2 text-lg sm:text-2xl font-black text-white arcade-outline-text leading-tight">
+                  <Globe className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-200 shrink-0" />
+                  <span className="truncate">{t.menuOnlineTitle}</span>
                 </h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-slate-200/85">
+                <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-sky-50/95 leading-snug w-full">
                   {t.menuOnlineSub}
                 </p>
               </div>
@@ -251,126 +234,191 @@ export function StartScreen({
                 data-testid="online-play-btn"
                 disabled={onlineOpening}
                 onClick={onOpenOnlineLobby}
-                className="gold-cta shrink-0 rounded-2xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-[0_10px_24px_rgba(245,196,81,0.32)] disabled:opacity-60 active:scale-[0.97] transition self-center"
+                className="arcade-btn arcade-btn-gold gold-cta-shimmer shrink-0 rounded-2xl px-3.5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base font-black disabled:opacity-60"
               >
                 {onlineOpening ? t.onlineOpeningGuest : t.onlineReadyPlayCta}
               </button>
             </div>
 
-            <div className="mt-3 flex items-center gap-1.5 sm:gap-2 flex-wrap text-[10.5px] sm:text-xs font-semibold text-sky-100/90">
-              <span className="rounded-lg bg-white/[0.08] border border-white/12 px-2 py-0.5 whitespace-nowrap">
-                💬 {t.menuFeatureChat}
+            <div className="relative z-10 mt-2.5 grid grid-cols-4 gap-1.5 sm:gap-2 w-full text-[9.5px] sm:text-[11px] font-extrabold text-white">
+              <span className="flex items-center justify-center gap-1 rounded-lg bg-slate-950/25 border border-white/25 px-1 sm:px-2 py-1 whitespace-nowrap truncate">
+                <span>💬</span>
+                <span className="truncate">{t.menuFeatureChat}</span>
               </span>
-              <span className="rounded-lg bg-white/[0.08] border border-white/12 px-2 py-0.5 whitespace-nowrap">
-                🎙️ {t.menuFeatureVoice}
+              <span className="flex items-center justify-center gap-1 rounded-lg bg-slate-950/25 border border-white/25 px-1 sm:px-2 py-1 whitespace-nowrap truncate">
+                <span>🎙️</span>
+                <span className="truncate">{t.menuFeatureVoice}</span>
               </span>
-              <span className="rounded-lg bg-white/[0.08] border border-white/12 px-2 py-0.5 whitespace-nowrap">
-                😄 {t.menuFeatureEmote}
+              <span className="flex items-center justify-center gap-1 rounded-lg bg-slate-950/25 border border-white/25 px-1 sm:px-2 py-1 whitespace-nowrap truncate">
+                <span>😄</span>
+                <span className="truncate">{t.menuFeatureEmote}</span>
               </span>
-              <span className="rounded-lg bg-white/[0.08] border border-white/12 px-2 py-0.5 whitespace-nowrap">
-                🔗 {t.menuFeatureInvite}
+              <span className="flex items-center justify-center gap-1 rounded-lg bg-slate-950/25 border border-white/25 px-1 sm:px-2 py-1 whitespace-nowrap truncate">
+                <span>🔗</span>
+                <span className="truncate">{t.menuFeatureInvite}</span>
               </span>
             </div>
           </div>
 
-          {/* Row 2: Active Playable Modes (2-col Bento) */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          {/* Row 2: Active Playable Modes (2-col Chunky 3D Arcade Bento Cards) */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
             <button
               type="button"
               onClick={() => setSetupMode('bot')}
-              className="group relative flex flex-col justify-between text-left rounded-[22px] border border-amber-300/45 bg-gradient-to-br from-amber-400/22 via-amber-500/10 to-white/[0.06] backdrop-blur-xl p-4 sm:p-5 min-h-[126px] sm:min-h-[146px] shadow-[0_14px_34px_-12px_rgba(245,196,81,0.28)] hover:border-amber-200/70 hover:brightness-105 active:scale-[0.97] transition"
+              className="arcade-btn arcade-btn-gold overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[118px] sm:min-h-[144px] w-full"
             >
-              <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-lg">
-                <Bot className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.4} />
+              <Bot
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 sm:h-24 sm:w-24 text-amber-950 opacity-[0.14] -rotate-12"
+                strokeWidth={2}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-1.5 w-full">
+                <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-900/40 bg-white/95 text-amber-700 shadow">
+                  <Bot className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.5} />
+                </div>
+                <span className="inline-flex items-center rounded-full border border-amber-950/35 bg-amber-950/25 px-2 py-0.5 text-[9px] sm:text-[10px] font-black tracking-wide text-yellow-100 whitespace-nowrap shadow-sm">
+                  {t.menuBotBadge}
+                </span>
               </div>
-              <div className="mt-3">
-                <div className="text-sm sm:text-lg font-extrabold text-white tracking-tight leading-snug">
+              <div className="relative z-10 mt-2 w-full min-w-0">
+                <div className="text-base sm:text-lg font-extrabold leading-tight w-full">
                   {t.menuBotTitle}
                 </div>
-                <div className="mt-0.5 text-[10.5px] sm:text-xs font-medium text-amber-100/85">
+                <div className="mt-0.5 text-xs sm:text-sm font-bold leading-snug opacity-95 w-full">
                   {t.menuBotSub}
                 </div>
+              </div>
+              <div className="relative z-10 mt-1.5 flex items-center justify-end w-full">
+                <span className="text-[10px] sm:text-xs font-black text-yellow-100 tracking-wide">
+                  {t.menuActionStart}
+                </span>
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => setSetupMode('local')}
-              className="group relative flex flex-col justify-between text-left rounded-[22px] border border-sky-300/35 bg-gradient-to-br from-sky-400/18 via-indigo-400/10 to-white/[0.06] backdrop-blur-xl p-4 sm:p-5 min-h-[126px] sm:min-h-[146px] shadow-[0_14px_34px_-12px_rgba(56,189,248,0.24)] hover:border-sky-200/65 hover:brightness-105 active:scale-[0.97] transition"
+              className="arcade-btn arcade-btn-emerald overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[118px] sm:min-h-[144px] w-full"
             >
-              <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-300 to-cyan-500 text-slate-950 shadow-lg">
-                <Users className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.4} />
+              <Dices
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 sm:h-24 sm:w-24 text-emerald-950 opacity-[0.14] rotate-12"
+                strokeWidth={2}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-1.5 w-full">
+                <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-emerald-900/35 bg-white/95 text-emerald-700 shadow">
+                  <Users className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.5} />
+                </div>
+                <span className="inline-flex items-center rounded-full border border-emerald-950/35 bg-emerald-950/25 px-2 py-0.5 text-[9px] sm:text-[10px] font-black tracking-wide text-emerald-50 whitespace-nowrap shadow-sm">
+                  {t.menuLocalBadge}
+                </span>
               </div>
-              <div className="mt-3">
-                <div className="text-sm sm:text-lg font-extrabold text-white tracking-tight leading-snug">
+              <div className="relative z-10 mt-2 w-full min-w-0">
+                <div className="text-base sm:text-lg font-extrabold leading-tight w-full">
                   {t.menuLocalTitle}
                 </div>
-                <div className="mt-0.5 text-[10.5px] sm:text-xs font-medium text-sky-100/85">
+                <div className="mt-0.5 text-xs sm:text-sm font-bold leading-snug opacity-95 w-full">
                   {t.menuLocalSub}
                 </div>
+              </div>
+              <div className="relative z-10 mt-1.5 flex items-center justify-end w-full">
+                <span className="text-[10px] sm:text-xs font-black text-emerald-100 tracking-wide">
+                  {t.menuActionStart}
+                </span>
               </div>
             </button>
           </div>
 
-          {/* Row 3: Info & Profile (2-col Bento) */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          {/* Row 3: Rules & Profile (Warm Cream Chunky Bento Cards) */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
             <button
               type="button"
               onClick={() => setRulesOpen(true)}
-              className="glass-panel flex flex-col justify-between text-left rounded-[20px] p-3.5 sm:p-4 min-h-[96px] sm:min-h-[108px] hover:bg-white/[0.12] active:scale-[0.97] transition"
+              className="arcade-btn arcade-btn-cream overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[106px] sm:min-h-[128px] w-full"
             >
-              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-fuchsia-400/20 border border-fuchsia-300/35 text-fuchsia-200">
-                <BookOpen className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+              <Zap
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-2.5 -bottom-2.5 h-16 w-16 sm:h-22 sm:w-22 text-purple-800 opacity-[0.14] -rotate-12"
+                strokeWidth={2}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-1.5 w-full">
+                <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border-2 border-purple-700/30 bg-purple-100 text-purple-700 shadow-sm">
+                  <BookOpen className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </div>
+                <span className="inline-flex items-center rounded-full border border-purple-700/30 bg-purple-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-black tracking-wide text-purple-900 whitespace-nowrap shadow-sm">
+                  {t.menuRulesBadge}
+                </span>
               </div>
-              <div className="mt-2">
-                <div className="text-xs sm:text-sm font-extrabold text-white leading-snug">
+              <div className="relative z-10 mt-1.5 min-w-0 w-full">
+                <div className="text-base sm:text-lg font-extrabold text-[#43230a] leading-tight w-full">
                   {t.menuRulesTitle}
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-slate-300">{t.menuRulesSub}</div>
+                <div className="mt-0.5 text-xs sm:text-sm font-bold text-[#7c4d19] leading-snug opacity-95 w-full">
+                  {t.menuRulesSub}
+                </div>
+              </div>
+              <div className="relative z-10 mt-1 flex items-center justify-end w-full">
+                <span className="text-[10px] sm:text-xs font-black text-purple-800 tracking-wide">
+                  {t.menuActionOpen}
+                </span>
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => setProfileOpen(true)}
-              className="glass-panel relative flex flex-col justify-between text-left rounded-[20px] p-3.5 sm:p-4 min-h-[96px] sm:min-h-[108px] border-emerald-300/30 hover:border-emerald-200/60 hover:bg-white/[0.12] active:scale-[0.97] transition"
+              className="arcade-btn arcade-btn-cream overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[106px] sm:min-h-[128px] w-full"
             >
-              <div className="flex items-start justify-between gap-1.5 w-full">
-                <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 text-base">
-                  {user ? userAvatarEmoji : <Trophy className="h-4 w-4 sm:h-4.5 sm:w-4.5" />}
+              <Trophy
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-2.5 -bottom-2.5 h-16 w-16 sm:h-22 sm:w-22 text-amber-800 opacity-[0.14] rotate-6"
+                strokeWidth={2}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-1.5 w-full">
+                <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-emerald-700/30 bg-emerald-100 text-emerald-700 shadow-sm">
+                  {user ? (
+                    <CharacterToken3D avatar={userAvatarEmoji} size="xs" portraitOnly showPedestal={false} />
+                  ) : (
+                    <Trophy className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                  )}
                 </div>
                 {user ? (
                   <RankBadge points={user.points} size="xs" />
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/18 border border-emerald-300/40 px-2 py-0.5 text-[8.5px] sm:text-[9.5px] font-bold text-emerald-100 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 border border-emerald-800/30 px-2 py-0.5 text-[8.5px] sm:text-[9.5px] font-black text-white whitespace-nowrap shadow-sm">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        connectionMode === 'online' ? 'bg-emerald-400' : 'bg-amber-300'
+                        connectionMode === 'online' ? 'bg-yellow-200' : 'bg-white/75'
                       }`}
                     />
-                    {t.menuProfileGuestCta}
+                    {connectionMode === 'online' ? t.statusOnline : t.menuProfileGuestCta}
                   </span>
                 )}
               </div>
-              <div className="mt-2 min-w-0 w-full">
-                <div className="text-xs sm:text-sm font-extrabold text-white leading-snug truncate">
+              <div className="relative z-10 mt-1.5 min-w-0 w-full">
+                <div className="text-base sm:text-lg font-extrabold text-[#43230a] leading-tight truncate w-full">
                   {user ? user.display_name : t.menuProfileTitle}
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-emerald-100/80 truncate tabular-nums">
+                <div className="mt-0.5 text-xs sm:text-sm font-bold text-[#7c4d19] leading-snug opacity-95 truncate w-full tabular-nums">
                   {user ? `${user.points} ${t.profileRatingLabel}` : t.menuProfileSub}
                 </div>
+              </div>
+              <div className="relative z-10 mt-1 flex items-center justify-end w-full">
+                <span className="text-[10px] sm:text-xs font-black text-emerald-800 tracking-wide">
+                  {t.menuActionOpen}
+                </span>
               </div>
             </button>
           </div>
         </div>
       </main>
 
-      {/* Thin clickable MARK ONE Footer + optional Install CTA */}
-      <footer className="relative z-10 pb-1 flex items-center justify-center gap-3 shrink-0">
+      {/* Compact Footer */}
+      <footer className="relative z-10 pt-1 pb-0.5 flex items-center justify-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={() => setAboutOpen(true)}
-          className="text-[11px] font-semibold tracking-wider text-slate-400 hover:text-amber-200 transition px-2 py-1"
+          className="arcade-pill-cream rounded-full px-3 py-1 text-[10px] sm:text-[11px] font-black tracking-wide hover:brightness-105 transition"
         >
           {t.craftedFooter}
         </button>
@@ -378,9 +426,9 @@ export function StartScreen({
           <button
             type="button"
             onClick={() => void handleInstallClick()}
-            className="glass-panel inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/12 px-2.5 py-1 text-[10.5px] font-bold text-amber-100 hover:bg-amber-400/22 active:scale-95 transition"
+            className="arcade-btn arcade-btn-gold inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] sm:text-[11px] font-black"
           >
-            <Download className="h-3 w-3 text-amber-300" />
+            <Download className="h-3 w-3" />
             <span>{t.installAppBtn}</span>
           </button>
         )}
@@ -393,33 +441,33 @@ export function StartScreen({
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       {iosInstallOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
           onClick={() => setIosInstallOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label={t.installIosTitle}
         >
           <div
-            className="glass-panel-strong w-full max-w-[360px] rounded-3xl p-5 border border-amber-300/35 shadow-2xl space-y-3"
+            className="arcade-modal w-full max-w-[360px] rounded-3xl p-5 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 border-2 border-amber-700/40 text-amber-950">
                   <Share className="h-4 w-4" />
                 </span>
-                <h2 className="text-base font-extrabold text-white">{t.installIosTitle}</h2>
+                <h2 className="text-base font-black text-[#43230a]">{t.installIosTitle}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setIosInstallOpen(false)}
                 aria-label={t.close}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"
+                className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-2 rounded-2xl bg-white/[0.05] border border-white/10 p-3.5 text-xs text-slate-200 leading-relaxed">
+            <div className="arcade-card space-y-2 rounded-2xl p-3.5 text-xs font-bold text-[#523012] leading-relaxed">
               <p>{t.installIosStep1}</p>
               <p>{t.installIosStep2}</p>
               <p>{t.installIosStep3}</p>
@@ -427,7 +475,7 @@ export function StartScreen({
             <button
               type="button"
               onClick={() => setIosInstallOpen(false)}
-              className="gold-cta w-full rounded-2xl py-2.5 text-sm font-extrabold"
+              className="arcade-btn arcade-btn-gold w-full rounded-2xl py-2.5 text-sm font-black"
             >
               {t.close}
             </button>

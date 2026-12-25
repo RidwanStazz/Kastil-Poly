@@ -18,7 +18,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { PLAYER_AVATARS, PLAYER_PRESETS } from '../data/boardData';
+import { PLAYER_PRESETS } from '../data/boardData';
 import { ChaosDeckMode } from '../data/chaosCards';
 import { QUICK_CHATS, sanitizeChatMessage, SOCIAL_CONSTANTS } from '../data/socialData';
 import { useAuth } from '../context/AuthContext';
@@ -38,6 +38,8 @@ import { formatTimeHHMM, formatVoiceDuration } from '../utils/voiceRecorder';
 import { RankBadge } from './RankBadge';
 import { VoicePTTButton } from './VoicePTTButton';
 import { ThemePickerModal } from './ThemePickerModal';
+import { ArcadeWorldBackdrop } from './BoardAtmosphere';
+import { CharacterToken3D } from './CharacterToken3D';
 
 interface OnlineLobbyScreenProps {
   room: OnlineRoom | null;
@@ -118,9 +120,6 @@ export function OnlineLobbyScreen({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [socialItems.length]);
 
-  const userAvatarEmoji =
-    PLAYER_AVATARS.find((a) => a.id === user?.avatar_id)?.emoji ?? '👑';
-
   const isHost = Boolean(room && user && room.hostUserId === user.id);
 
   const handleCopyCode = async () => {
@@ -178,35 +177,27 @@ export function OnlineLobbyScreen({
   };
 
   return (
-    <div
-      className={`relative min-h-[100dvh] w-full flex flex-col ${theme.arenaBgClass} px-3 sm:px-6 safe-top safe-bottom overflow-y-auto thin-scroll`}
-    >
-      <div
-        className={`pointer-events-none fixed -top-28 -left-24 h-72 w-72 rounded-full ${theme.ambientGlowTop} blur-3xl`}
-      />
-      <div
-        className={`pointer-events-none fixed top-1/3 -right-28 h-80 w-80 rounded-full ${theme.ambientGlowBottom} blur-3xl`}
-      />
-
+    <div className="relative min-h-[100dvh] w-full flex flex-col px-3 sm:px-6 safe-top safe-bottom overflow-y-auto thin-scroll">
+      <ArcadeWorldBackdrop themeId={theme.id} fxQuality="full" />
       {/* Header */}
       <header className="relative z-10 flex items-center justify-between gap-2 py-3 max-w-4xl w-full mx-auto shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={room ? (isHost ? onCancelRoom : onLeaveRoom) : onBackToMenu}
-            className="glass-panel flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-100 hover:bg-white/15 active:scale-95 transition"
+            className="arcade-btn arcade-btn-cream flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             aria-label={t.back}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0">
-            <h1 className="text-base sm:text-xl font-extrabold text-white tracking-tight truncate">
+            <h1 className="arcade-title-3d text-lg sm:text-2xl font-black tracking-tight truncate">
               {room ? t.onlineWaitingTitle : t.onlineLobbyTitle}
             </h1>
-            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-300">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-amber-300 px-2 py-0.5 text-[10px] font-black text-[#5a3514] shadow-sm">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  connectionMode === 'online' ? 'bg-emerald-400' : 'bg-amber-300'
+                className={`h-2 w-2 rounded-full ${
+                  connectionMode === 'online' ? 'bg-emerald-500' : 'bg-amber-500'
                 }`}
               />
               <span>{connectionMode === 'online' ? t.statusOnline : t.statusOffline}</span>
@@ -221,19 +212,19 @@ export function OnlineLobbyScreen({
             onClick={() => setThemeOpen(true)}
             aria-label={t.themeBtn}
             title={t.themeBtn}
-            className="glass-panel flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-bold text-amber-100 hover:bg-white/15 active:scale-95 transition shrink-0"
+            className="arcade-btn arcade-btn-cream flex h-9 px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-black shrink-0"
           >
-            <Palette className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <Palette className="h-3.5 w-3.5 text-amber-700 shrink-0" />
             <span className="hidden sm:inline leading-none">{theme.emoji}</span>
             <span className="hidden md:inline">{t.themeBtn}</span>
           </button>
 
           {user && (
-            <div className="glass-panel flex items-center gap-2 rounded-full pl-1.5 pr-2.5 py-1 max-w-[210px]">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/45 text-xs">
-                {userAvatarEmoji}
-              </span>
-              <span className="truncate text-xs font-bold text-white hidden xs:inline">
+            <div className="arcade-pill-cream flex items-center gap-2 rounded-full pl-1 pr-2.5 py-1 max-w-[215px]">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-100 to-amber-100 border border-amber-400 overflow-hidden">
+                <CharacterToken3D avatar={user.avatar_id} size="xs" portraitOnly />
+              </div>
+              <span className="truncate text-xs font-black text-[#3b2109] hidden xs:inline">
                 {user.display_name}
               </span>
               <RankBadge points={user.points} size="xs" />
@@ -245,12 +236,12 @@ export function OnlineLobbyScreen({
       {/* Banners */}
       <div className="relative z-10 max-w-4xl w-full mx-auto space-y-2 mb-2 shrink-0">
         {errorMsg && (
-          <div className="rounded-2xl border border-rose-400/45 bg-rose-500/20 backdrop-blur-md px-3.5 py-2 text-xs font-bold text-rose-100">
+          <div className="rounded-2xl border-2 border-rose-500 bg-rose-100 px-3.5 py-2 text-xs font-black text-rose-900 shadow">
             {errorMsg}
           </div>
         )}
         {noticeMsg && (
-          <div className="rounded-2xl border border-amber-300/45 bg-amber-400/20 backdrop-blur-md px-3.5 py-2 text-xs font-bold text-amber-100">
+          <div className="rounded-2xl border-2 border-amber-500 bg-amber-100 px-3.5 py-2 text-xs font-black text-amber-900 shadow">
             {noticeMsg}
           </div>
         )}
@@ -262,16 +253,16 @@ export function OnlineLobbyScreen({
           /* ======================== 3-SECTION ONLINE LOBBY ======================== */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4">
             {/* Section 1: Create Room */}
-            <section className="lg:col-span-6 glass-panel-strong rounded-[24px] p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <section className="lg:col-span-6 arcade-panel rounded-[26px] p-4 sm:p-5 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-white mb-3">
-                  <Crown className="h-4.5 w-4.5 text-amber-300" />
+                <h2 className="flex items-center gap-2 text-base font-black text-[#3b2109] mb-3">
+                  <Crown className="h-5 w-5 text-amber-600" />
                   <span>{t.onlineCreateCardTitle}</span>
                 </h2>
 
                 {/* Max Players 2-6 */}
                 <div className="mb-3">
-                  <div className="text-[11px] font-bold text-slate-300 mb-1.5">
+                  <div className="text-[11px] font-black text-[#6a3f15] mb-1.5">
                     {t.playersLabel}
                   </div>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -280,10 +271,8 @@ export function OnlineLobbyScreen({
                         key={cnt}
                         type="button"
                         onClick={() => setMaxPlayers(cnt)}
-                        className={`rounded-xl py-2 text-xs font-extrabold border transition ${
-                          maxPlayers === cnt
-                            ? 'bg-amber-400/25 border-amber-300/75 text-amber-100'
-                            : 'bg-white/[0.06] border-white/10 text-slate-300 hover:bg-white/12'
+                        className={`arcade-btn rounded-xl py-2 text-xs font-black ${
+                          maxPlayers === cnt ? 'arcade-btn-gold' : 'arcade-btn-cream'
                         }`}
                       >
                         {cnt}
@@ -295,7 +284,7 @@ export function OnlineLobbyScreen({
                 {/* Duration & Chaos */}
                 <div className="grid grid-cols-2 gap-2.5 mb-3">
                   <div>
-                    <div className="text-[11px] font-bold text-slate-300 mb-1.5">
+                    <div className="text-[11px] font-black text-[#6a3f15] mb-1.5">
                       {t.setupDurationLabel}
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -304,10 +293,8 @@ export function OnlineLobbyScreen({
                           key={r}
                           type="button"
                           onClick={() => setMaxRounds(r)}
-                          className={`rounded-xl py-2 text-xs font-bold border transition ${
-                            maxRounds === r
-                              ? 'bg-sky-400/25 border-sky-300/70 text-sky-100'
-                              : 'bg-white/[0.06] border-white/10 text-slate-300'
+                          className={`arcade-btn rounded-xl py-2 text-xs font-black ${
+                            maxRounds === r ? 'arcade-btn-sky' : 'arcade-btn-cream'
                           }`}
                         >
                           {r}R
@@ -317,17 +304,15 @@ export function OnlineLobbyScreen({
                   </div>
 
                   <div>
-                    <div className="text-[11px] font-bold text-slate-300 mb-1.5">
+                    <div className="text-[11px] font-black text-[#6a3f15] mb-1.5">
                       {t.setupChaosLabel}
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
                         onClick={() => setChaosMode('full')}
-                        className={`rounded-xl py-2 text-[11px] font-bold border transition ${
-                          chaosMode === 'full'
-                            ? 'bg-fuchsia-400/25 border-fuchsia-300/70 text-fuchsia-100'
-                            : 'bg-white/[0.06] border-white/10 text-slate-300'
+                        className={`arcade-btn rounded-xl py-2 text-[11px] font-black ${
+                          chaosMode === 'full' ? 'arcade-btn-purple' : 'arcade-btn-cream'
                         }`}
                       >
                         Full
@@ -335,10 +320,8 @@ export function OnlineLobbyScreen({
                       <button
                         type="button"
                         onClick={() => setChaosMode('chill')}
-                        className={`rounded-xl py-2 text-[11px] font-bold border transition ${
-                          chaosMode === 'chill'
-                            ? 'bg-emerald-400/25 border-emerald-300/70 text-emerald-100'
-                            : 'bg-white/[0.06] border-white/10 text-slate-300'
+                        className={`arcade-btn rounded-xl py-2 text-[11px] font-black ${
+                          chaosMode === 'chill' ? 'arcade-btn-emerald' : 'arcade-btn-cream'
                         }`}
                       >
                         {t.chaosModeChill}
@@ -349,17 +332,15 @@ export function OnlineLobbyScreen({
 
                 {/* Visibility */}
                 <div>
-                  <div className="text-[11px] font-bold text-slate-300 mb-1.5">
+                  <div className="text-[11px] font-black text-[#6a3f15] mb-1.5">
                     {t.onlineVisibilityLabel}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setVisibility('public')}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold border transition ${
-                        visibility === 'public'
-                          ? 'bg-emerald-400/20 border-emerald-300/65 text-emerald-100'
-                          : 'bg-white/[0.06] border-white/10 text-slate-300'
+                      className={`arcade-btn flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black ${
+                        visibility === 'public' ? 'arcade-btn-emerald' : 'arcade-btn-cream'
                       }`}
                     >
                       <Globe className="h-3.5 w-3.5" />
@@ -368,10 +349,8 @@ export function OnlineLobbyScreen({
                     <button
                       type="button"
                       onClick={() => setVisibility('private')}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold border transition ${
-                        visibility === 'private'
-                          ? 'bg-amber-400/20 border-amber-300/65 text-amber-100'
-                          : 'bg-white/[0.06] border-white/10 text-slate-300'
+                      className={`arcade-btn flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black ${
+                        visibility === 'private' ? 'arcade-btn-gold' : 'arcade-btn-cream'
                       }`}
                     >
                       <Lock className="h-3.5 w-3.5" />
@@ -388,7 +367,7 @@ export function OnlineLobbyScreen({
                 onClick={() =>
                   onCreateRoom({ maxPlayers, maxRounds, chaosMode, visibility })
                 }
-                className="gold-cta w-full rounded-2xl py-3 text-sm font-extrabold disabled:opacity-55 active:scale-[0.97] transition"
+                className="arcade-btn arcade-btn-gold w-full rounded-2xl py-3 text-sm font-black disabled:opacity-55"
               >
                 {t.onlineCreateBtn}
               </button>
@@ -397,8 +376,8 @@ export function OnlineLobbyScreen({
             {/* Right Column: Join by Code + Open Rooms List */}
             <div className="lg:col-span-6 flex flex-col gap-3.5 sm:gap-4">
               {/* Section 2: Join by Code */}
-              <section className="glass-panel rounded-[22px] p-4">
-                <h2 className="text-sm font-extrabold text-white mb-2.5">
+              <section className="arcade-panel rounded-[24px] p-4">
+                <h2 className="text-sm font-black text-[#3b2109] mb-2.5">
                   {t.onlineJoinCardTitle}
                 </h2>
                 <form onSubmit={handleJoinSubmit} className="flex items-center gap-2">
@@ -409,12 +388,12 @@ export function OnlineLobbyScreen({
                     onChange={(e) => setCodeInput(normalizeRoomCode(e.target.value))}
                     placeholder={t.onlineJoinCodePlaceholder}
                     aria-label={t.onlineJoinCodePlaceholder}
-                    className="flex-1 min-w-0 rounded-xl bg-black/35 border border-white/15 px-3.5 py-2.5 font-mono text-sm font-extrabold tracking-[0.22em] text-amber-200 placeholder:text-slate-500 placeholder:tracking-normal focus:outline-none focus:border-amber-300/65 uppercase"
+                    className="flex-1 min-w-0 rounded-xl bg-white border-2 border-amber-300 px-3.5 py-2.5 font-mono text-sm font-black tracking-[0.22em] text-[#3b2109] placeholder:text-[#b08659] placeholder:tracking-normal focus:outline-none focus:border-amber-600 uppercase"
                   />
                   <button
                     type="submit"
                     disabled={busy || codeInput.length < 6}
-                    className="rounded-xl bg-sky-400/25 border border-sky-300/60 hover:bg-sky-400/35 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-sky-100 disabled:opacity-45 active:scale-95 transition shrink-0"
+                    className="arcade-btn arcade-btn-sky rounded-xl px-4 py-2.5 text-xs sm:text-sm font-black disabled:opacity-45 shrink-0"
                   >
                     {t.onlineJoinBtn}
                   </button>
@@ -422,17 +401,17 @@ export function OnlineLobbyScreen({
               </section>
 
               {/* Section 3: Open Public Rooms */}
-              <section className="glass-panel rounded-[22px] p-4 flex-1 flex flex-col min-h-[220px]">
+              <section className="arcade-panel rounded-[24px] p-4 flex-1 flex flex-col min-h-[220px]">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-white">
-                    <Users className="h-4 w-4 text-sky-300" />
+                  <h2 className="flex items-center gap-1.5 text-sm font-black text-[#3b2109]">
+                    <Users className="h-4 w-4 text-sky-700" />
                     <span>{t.onlineOpenRoomsTitle}</span>
                   </h2>
                   <button
                     type="button"
                     onClick={onRefreshOpenRooms}
                     disabled={loadingOpenRooms}
-                    className="flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-white/15 active:scale-95 transition"
+                    className="arcade-btn arcade-btn-cream flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black"
                   >
                     <RefreshCw
                       className={`h-3 w-3 ${loadingOpenRooms ? 'animate-spin' : ''}`}
@@ -442,59 +421,54 @@ export function OnlineLobbyScreen({
                 </div>
 
                 {openRooms.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center text-center px-4 py-8 text-xs text-slate-400">
+                  <div className="flex-1 flex items-center justify-center text-center px-4 py-8 text-xs font-bold text-[#8a5b2c]">
                     {t.onlineOpenRoomsEmpty}
                   </div>
                 ) : (
                   <div className="space-y-2 overflow-y-auto thin-scroll max-h-[280px] pr-0.5">
-                    {openRooms.map((item) => {
-                      const hostAvatar =
-                        PLAYER_AVATARS.find((a) => a.id === item.hostAvatarId)?.emoji ??
-                        '👑';
-                      return (
-                        <div
-                          key={item.roomCode}
-                          className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.06] border border-white/10 px-3 py-2.5"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/45 text-sm">
-                              {hostAvatar}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="truncate text-xs font-extrabold text-white">
-                                  {item.hostName}
-                                </span>
-                                <RankBadge points={item.hostPoints} size="xs" />
-                              </div>
-                              <div className="flex items-center gap-1.5 text-[10px] text-slate-300 mt-0.5">
-                                <span className="font-mono font-bold text-amber-200">
-                                  {item.roomCode}
-                                </span>
-                                <span>•</span>
-                                <span>
-                                  {t.onlinePlayersCountLabel(
-                                    item.playerCount,
-                                    item.maxPlayers
-                                  )}
-                                </span>
-                                <span>•</span>
-                                <span>{item.maxRounds}R</span>
-                              </div>
+                    {openRooms.map((item) => (
+                      <div
+                        key={item.roomCode}
+                        className="arcade-card flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-100 to-amber-100 border-2 border-amber-400 overflow-hidden">
+                            <CharacterToken3D avatar={item.hostAvatarId} size="xs" portraitOnly />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-xs font-black text-[#3b2109]">
+                                {item.hostName}
+                              </span>
+                              <RankBadge points={item.hostPoints} size="xs" />
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#7c4d1e] mt-0.5">
+                              <span className="font-mono font-black text-amber-800">
+                                {item.roomCode}
+                              </span>
+                              <span>•</span>
+                              <span>
+                                {t.onlinePlayersCountLabel(
+                                  item.playerCount,
+                                  item.maxPlayers
+                                )}
+                              </span>
+                              <span>•</span>
+                              <span>{item.maxRounds}R</span>
                             </div>
                           </div>
-
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => onJoinRoom(item.roomCode)}
-                            className="shrink-0 rounded-xl bg-amber-400/22 border border-amber-300/55 px-3 py-1.5 text-xs font-extrabold text-amber-100 hover:bg-amber-400/35 active:scale-95 transition"
-                          >
-                            {t.onlineJoinShortBtn}
-                          </button>
                         </div>
-                      );
-                    })}
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => onJoinRoom(item.roomCode)}
+                          className="arcade-btn arcade-btn-gold shrink-0 rounded-xl px-3 py-1.5 text-xs font-black"
+                        >
+                          {t.onlineJoinShortBtn}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
@@ -505,17 +479,17 @@ export function OnlineLobbyScreen({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4">
             {/* Left: Room Code, Share, Player Slots & Controls */}
             <div className="lg:col-span-7 flex flex-col gap-3.5">
-              {/* Glowing Room Code & Invite Card */}
-              <section className="glass-panel-strong rounded-[24px] p-4 sm:p-5 border border-amber-300/40">
+              {/* Room Code & Invite Card */}
+              <section className="arcade-panel rounded-[26px] p-4 sm:p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-[10.5px] font-bold uppercase tracking-wider text-amber-200/80">
+                    <div className="text-[10.5px] font-black uppercase tracking-wider text-amber-800">
                       {t.onlineRoomCodeLabel} • {room.maxRounds}R •{' '}
                       {room.chaosMode === 'full' ? t.chaosModeFull : t.chaosModeChill}
                     </div>
                     <div
                       data-testid="waiting-room-code"
-                      className="mt-1 font-mono text-3xl sm:text-4xl font-black tracking-[0.22em] text-amber-200 drop-shadow-[0_0_16px_rgba(245,196,81,0.35)]"
+                      className="mt-1 font-mono text-3xl sm:text-4xl font-black tracking-[0.22em] text-[#3b2109]"
                     >
                       {room.roomCode}
                     </div>
@@ -525,10 +499,10 @@ export function OnlineLobbyScreen({
                     <button
                       type="button"
                       onClick={handleCopyCode}
-                      className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/15 active:scale-95 transition"
+                      className="arcade-btn arcade-btn-cream flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black"
                     >
                       {copiedCode ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-300" />
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
@@ -538,7 +512,7 @@ export function OnlineLobbyScreen({
                     <button
                       type="button"
                       onClick={handleShareInvite}
-                      className="gold-cta flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold active:scale-95 transition"
+                      className="arcade-btn arcade-btn-emerald flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       <span>{t.onlineShareInviteBtn}</span>
@@ -548,9 +522,9 @@ export function OnlineLobbyScreen({
               </section>
 
               {/* 2-6 Player Slots */}
-              <section className="glass-panel rounded-[24px] p-4">
+              <section className="arcade-panel rounded-[26px] p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-extrabold text-white">
+                  <span className="text-xs font-black text-[#3b2109]">
                     {t.onlinePlayersCountLabel(room.slots.length, room.maxPlayers)}
                   </span>
                   {isHost && room.slots.length < room.maxPlayers && (
@@ -558,7 +532,7 @@ export function OnlineLobbyScreen({
                       type="button"
                       disabled={busy}
                       onClick={onAddBot}
-                      className="flex items-center gap-1 rounded-full bg-sky-400/20 border border-sky-300/50 px-3 py-1 text-[11px] font-extrabold text-sky-100 hover:bg-sky-400/30 active:scale-95 transition"
+                      className="arcade-btn arcade-btn-sky flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black"
                     >
                       <Plus className="h-3 w-3" />
                       <span>{t.onlineAddBotBtn.replace(/^\+\s*/, '')}</span>
@@ -574,56 +548,54 @@ export function OnlineLobbyScreen({
                       return (
                         <div
                           key={`empty-${idx}`}
-                          className="flex items-center gap-2.5 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-3 py-2.5 text-slate-400"
+                          className="flex items-center gap-2.5 rounded-2xl border-2 border-dashed border-amber-300 bg-white/50 px-3 py-2.5 text-[#8a5b2c]"
                         >
                           <span
-                            className="h-3 w-3 rounded-full opacity-40 shrink-0"
+                            className="h-3 w-3 rounded-full opacity-50 shrink-0"
                             style={{ backgroundColor: preset.color }}
                           />
-                          <span className="text-[11px] font-medium truncate">
+                          <span className="text-[11px] font-bold truncate">
                             {t.onlineEmptySlotLabel}
                           </span>
                         </div>
                       );
                     }
 
-                    const emoji =
-                      PLAYER_AVATARS.find((a) => a.id === slot.avatarId)?.emoji ?? '👑';
                     const isSelf = user?.id === slot.userId;
 
                     return (
                       <div
                         key={slot.userId}
-                        className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.07] border border-white/12 px-3 py-2"
+                        className="arcade-card flex items-center justify-between gap-2 rounded-2xl px-3 py-2"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white text-sm shadow"
+                          <div
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white shadow overflow-hidden"
                             style={{
-                              background: `radial-gradient(circle at 30% 30%, ${preset.lightColor}, ${preset.color} 78%)`,
+                              background: `radial-gradient(circle at 30% 30%, ${preset.lightColor}, ${preset.color} 80%)`,
                             }}
                           >
-                            {emoji}
-                          </span>
+                            <CharacterToken3D avatar={slot.avatarId} size="xs" portraitOnly />
+                          </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="truncate text-xs font-extrabold text-white">
+                              <span className="truncate text-xs font-black text-[#3b2109]">
                                 {slot.displayName}
                               </span>
                               {slot.isHost && (
-                                <span className="rounded bg-amber-400/25 border border-amber-300/50 px-1.5 py-[1px] text-[9px] font-extrabold text-amber-100">
+                                <span className="rounded bg-amber-300 border border-amber-600 px-1.5 py-[1px] text-[9px] font-black text-[#3b2109]">
                                   {t.onlineHostBadge}
                                 </span>
                               )}
                               {isSelf && (
-                                <span className="rounded bg-emerald-400/20 border border-emerald-300/45 px-1.5 py-[1px] text-[9px] font-bold text-emerald-100">
+                                <span className="rounded bg-emerald-200 border border-emerald-500 px-1.5 py-[1px] text-[9px] font-black text-emerald-900">
                                   {t.onlineYouBadge}
                                 </span>
                               )}
                             </div>
                             <div className="mt-0.5 flex items-center gap-1.5">
                               {slot.isBot ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-300">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-black text-sky-700">
                                   <Bot className="h-3 w-3" />
                                   {t.setupBotTag}
                                 </span>
@@ -640,7 +612,7 @@ export function OnlineLobbyScreen({
                             disabled={busy}
                             onClick={() => onRemoveBot(slot.userId)}
                             aria-label={t.onlineRemoveBotLabel}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-rose-500/25 hover:text-rose-200 transition"
+                            className="arcade-btn arcade-btn-coral flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -658,7 +630,7 @@ export function OnlineLobbyScreen({
                         type="button"
                         onClick={onCancelRoom}
                         disabled={busy}
-                        className="rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-100 hover:bg-rose-500/25 transition"
+                        className="arcade-btn arcade-btn-coral rounded-2xl px-4 py-3 text-xs font-black"
                       >
                         {t.onlineCancelRoomBtn}
                       </button>
@@ -667,21 +639,21 @@ export function OnlineLobbyScreen({
                         data-testid="waiting-start-btn"
                         disabled={busy || room.slots.length < 2}
                         onClick={onStartMatch}
-                        className="gold-cta flex-1 rounded-2xl py-3 text-sm font-extrabold disabled:opacity-45 transition"
+                        className="arcade-btn arcade-btn-gold flex-1 rounded-2xl py-3 text-sm font-black disabled:opacity-45"
                       >
                         {t.onlineStartMatchBtn}
                       </button>
                     </>
                   ) : (
                     <>
-                      <div className="flex-1 rounded-2xl border border-white/12 bg-white/[0.05] px-4 py-3 text-xs font-semibold text-slate-200 text-center">
+                      <div className="arcade-card flex-1 rounded-2xl px-4 py-3 text-xs font-black text-[#6a3f15] text-center">
                         {t.onlineWaitingForHost}
                       </div>
                       <button
                         type="button"
                         onClick={onLeaveRoom}
                         disabled={busy}
-                        className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs font-bold text-slate-100 hover:bg-white/15 transition"
+                        className="arcade-btn arcade-btn-cream rounded-2xl px-4 py-3 text-xs font-black"
                       >
                         {t.onlineLeaveRoomBtn}
                       </button>
@@ -690,7 +662,7 @@ export function OnlineLobbyScreen({
                 </div>
 
                 {isHost && room.slots.length < 2 && (
-                  <p className="mt-2 text-center text-[11px] font-medium text-amber-200/85">
+                  <p className="mt-2 text-center text-[11px] font-black text-amber-800">
                     {t.onlineNeedTwoPlayers}
                   </p>
                 )}
@@ -698,17 +670,17 @@ export function OnlineLobbyScreen({
             </div>
 
             {/* Right: Waiting Room Live Chat & Walkie-Talkie PTT */}
-            <section className="lg:col-span-5 glass-panel rounded-[24px] p-4 flex flex-col h-[340px] lg:h-auto lg:min-h-[420px]">
-              <div className="flex items-center gap-2 pb-2.5 mb-2.5 border-b border-white/10 shrink-0">
-                <MessageCircle className="h-4 w-4 text-amber-300" />
-                <h2 className="text-xs font-extrabold text-white">
+            <section className="lg:col-span-5 arcade-panel rounded-[26px] p-4 flex flex-col h-[340px] lg:h-auto lg:min-h-[420px]">
+              <div className="flex items-center gap-2 pb-2.5 mb-2.5 border-b-2 border-amber-200 shrink-0">
+                <MessageCircle className="h-4 w-4 text-amber-700" />
+                <h2 className="text-xs font-black text-[#3b2109]">
                   {t.onlineWaitingChatTitle}
                 </h2>
               </div>
 
               <div className="flex-1 overflow-y-auto thin-scroll space-y-2 pr-1 min-h-0">
                 {socialItems.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-8 px-3">
+                  <p className="text-xs font-bold text-[#8a5b2c] text-center py-8 px-3">
                     {t.chatEmpty}
                   </p>
                 ) : (
@@ -718,10 +690,10 @@ export function OnlineLobbyScreen({
                     return (
                       <div
                         key={item.id}
-                        className="flex items-start gap-2 rounded-xl bg-white/[0.05] border border-white/[0.06] px-2.5 py-1.5"
+                        className="flex items-start gap-2 rounded-xl bg-white/90 border border-amber-300/75 px-2.5 py-1.5 shadow-sm"
                       >
                         <span
-                          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/75 text-xs"
+                          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white text-xs shadow-sm"
                           style={{ backgroundColor: item.senderColor }}
                         >
                           {item.senderAvatar}
@@ -729,21 +701,21 @@ export function OnlineLobbyScreen({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-1.5">
                             <span
-                              className="truncate text-[11px] font-extrabold"
+                              className="truncate text-[11px] font-black"
                               style={{ color: item.senderColor }}
                             >
                               {item.senderName}
                             </span>
-                            <span className="text-[9px] font-mono text-slate-400 shrink-0">
+                            <span className="text-[9px] font-mono font-bold text-[#9a6a32] shrink-0">
                               {formatTimeHHMM(item.createdAt)}
                             </span>
                           </div>
                           {isVoice ? (
-                            <div className="mt-1 flex items-center gap-2 rounded-xl bg-black/25 border border-white/10 px-2.5 py-1">
+                            <div className="mt-1 flex items-center gap-2 rounded-xl bg-amber-100 border border-amber-400/70 px-2.5 py-1">
                               <button
                                 type="button"
                                 onClick={() => onTogglePlayVoice(item)}
-                                className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-slate-950"
+                                className="arcade-btn arcade-btn-gold flex h-6 w-6 items-center justify-center rounded-full"
                                 aria-label={isPlaying ? t.voiceStopBtn : t.voicePlayBtn}
                               >
                                 {isPlaying ? (
@@ -752,15 +724,15 @@ export function OnlineLobbyScreen({
                                   <Play className="h-3 w-3 ml-0.5" />
                                 )}
                               </button>
-                              <span className="text-[11px] font-semibold text-amber-100">
+                              <span className="text-[11px] font-black text-amber-900">
                                 {t.voiceMessageLabel}
                               </span>
-                              <span className="ml-auto font-mono text-[10px] text-amber-200">
+                              <span className="ml-auto font-mono text-[10px] font-black text-amber-800">
                                 {formatVoiceDuration(item.durationMs ?? 0)}
                               </span>
                             </div>
                           ) : (
-                            <div className="text-xs text-slate-100 break-words">
+                            <div className="text-xs font-bold text-[#3b2109] break-words">
                               {item.content}
                             </div>
                           )}
@@ -781,7 +753,7 @@ export function OnlineLobbyScreen({
                       key={q.id}
                       type="button"
                       onClick={() => onSendWaitingChat('quick', label)}
-                      className="shrink-0 rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-1 text-[10.5px] font-semibold text-slate-100 hover:bg-amber-400/20 active:scale-95 transition whitespace-nowrap"
+                      className="arcade-btn arcade-btn-cream shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-black whitespace-nowrap"
                     >
                       {label}
                     </button>
@@ -798,7 +770,7 @@ export function OnlineLobbyScreen({
                   onChange={(e) => setChatDraft(e.target.value)}
                   placeholder={t.chatPlaceholder}
                   aria-label={t.chatPlaceholder}
-                  className="flex-1 min-w-0 rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-300/60"
+                  className="flex-1 min-w-0 rounded-xl bg-white border-2 border-amber-300 px-3 py-2 text-xs font-bold text-[#3b2109] placeholder:text-[#b08659] focus:outline-none focus:border-amber-600"
                 />
                 <VoicePTTButton
                   variant="mini"
@@ -809,7 +781,7 @@ export function OnlineLobbyScreen({
                   type="submit"
                   disabled={!chatDraft.trim()}
                   aria-label={t.chatSend}
-                  className="gold-cta flex h-9 w-9 shrink-0 items-center justify-center rounded-xl disabled:opacity-40 transition"
+                  className="arcade-btn arcade-btn-gold flex h-9 w-9 shrink-0 items-center justify-center rounded-xl disabled:opacity-40"
                 >
                   <Send className="h-3.5 w-3.5" />
                 </button>

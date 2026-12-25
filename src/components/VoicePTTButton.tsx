@@ -258,28 +258,28 @@ export function VoicePTTButton({
       <div
         role="status"
         aria-live="polite"
-        className="fixed left-1/2 bottom-[84px] md:bottom-6 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full border border-rose-400/60 bg-[#0f172a]/92 px-4 py-2 backdrop-blur-2xl shadow-[0_12px_36px_rgba(244,63,94,0.38)]"
+        className="fixed left-1/2 bottom-[84px] md:bottom-6 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full border-2 border-rose-500 bg-rose-50 px-4 py-2 shadow-[0_6px_0_rgba(190,18,60,0.35),0_12px_30px_rgba(244,63,94,0.35)]"
       >
         <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
           <span className="absolute inset-0 rounded-full bg-rose-500 animate-ping opacity-75" />
-          <span className="relative h-2.5 w-2.5 rounded-full bg-rose-400" />
+          <span className="relative h-2.5 w-2.5 rounded-full bg-rose-600" />
         </span>
 
         <div className="flex items-end gap-[2px] h-4" aria-hidden="true">
           {EQ_DELAYS.map((delay, i) => (
             <span
               key={i}
-              className="animate-eq-bar w-[3px] h-full rounded-full bg-amber-300"
+              className="animate-eq-bar w-[3px] h-full rounded-full bg-rose-500"
               style={{ animationDelay: delay }}
             />
           ))}
         </div>
 
         <div className="flex flex-col leading-tight min-w-[82px]">
-          <span className="text-[10.5px] font-extrabold text-white">
+          <span className="text-[10.5px] font-black text-rose-900">
             {sending ? t.pttSendingLabel : t.pttRecordingLabel}
           </span>
-          <span className="font-mono text-[10px] font-bold text-amber-200 tabular-nums">
+          <span className="font-mono text-[10px] font-black text-rose-700 tabular-nums">
             {secondsStr}s / 10s
           </span>
         </div>
@@ -292,7 +292,7 @@ export function VoicePTTButton({
               cancelRecording();
             }}
             aria-label={t.pttCancel}
-            className="flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold text-slate-200 hover:bg-rose-500/30 hover:text-white active:scale-95 transition"
+            className="arcade-btn arcade-btn-cream flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black"
           >
             <X className="h-3 w-3" />
             <span>{t.pttCancel}</span>
@@ -315,10 +315,10 @@ export function VoicePTTButton({
           aria-label={t.pttSlotLabel}
           title={t.pttHoldHint}
           style={PTT_TOUCH_SAFE_STYLE}
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition select-none ${
+          className={`arcade-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl select-none ${
             recording || sending
-              ? 'bg-rose-500/85 border-rose-300 text-white shadow-[0_0_16px_rgba(244,63,94,0.55)] scale-95'
-              : 'bg-white/[0.08] border-white/15 text-amber-200 hover:bg-amber-400/20 hover:border-amber-300/50 active:scale-95'
+              ? 'arcade-btn-coral scale-95'
+              : 'arcade-btn-cream text-amber-800'
           } disabled:opacity-40`}
         >
           <Mic className="h-3.5 w-3.5" />
@@ -341,13 +341,13 @@ export function VoicePTTButton({
           aria-label={t.pttSlotLabel}
           title={t.pttKeyboardHint}
           style={PTT_TOUCH_SAFE_STYLE}
-          className={`glass-panel flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-xs font-extrabold border transition select-none ${
+          className={`arcade-btn flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-xs font-black select-none ${
             recording || sending
-              ? 'bg-rose-500/85 border-rose-300 text-white shadow-[0_0_18px_rgba(244,63,94,0.5)] scale-[0.98]'
-              : 'border-amber-300/35 text-amber-200 hover:bg-amber-400/15 active:scale-[0.97]'
+              ? 'arcade-btn-coral scale-[0.98]'
+              : 'arcade-btn-cream text-[#43230a]'
           } disabled:opacity-40`}
         >
-          <Mic className="h-3.5 w-3.5 shrink-0" />
+          <Mic className={`h-3.5 w-3.5 shrink-0 ${recording || sending ? '' : 'text-amber-700'}`} />
           <span className="truncate">
             {sending ? t.pttSendingLabel : recording ? `${secondsStr}s / 10s` : `PTT · [V]`}
           </span>
@@ -370,14 +370,14 @@ export function VoicePTTButton({
         aria-label={t.pttSlotLabel}
         title={t.pttHoldHint}
         style={PTT_TOUCH_SAFE_STYLE}
-        className={`glass-panel relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition select-none ${
+        className={`arcade-btn relative flex h-12 shrink-0 items-center justify-center gap-1 rounded-2xl px-3 text-xs font-black select-none ${
           recording || sending
-            ? 'bg-rose-500/90 border-rose-300 text-white shadow-[0_0_20px_rgba(244,63,94,0.65)] scale-95'
-            : 'border-amber-300/40 text-amber-200 hover:bg-amber-400/20 active:scale-95'
+            ? 'arcade-btn-coral scale-95'
+            : 'arcade-btn-cream text-[#43230a]'
         } disabled:opacity-40`}
       >
-        <Mic className="h-4.5 w-4.5" />
-        <span className="absolute -bottom-0.5 rounded bg-slate-900/95 border border-amber-300/35 px-1 text-[7px] font-bold text-amber-200 uppercase leading-tight">
+        <Mic className={`h-4 w-4 ${recording || sending ? '' : 'text-amber-700'}`} />
+        <span className="text-[11px] font-black uppercase leading-none">
           {sending ? '...' : recording ? 'REC' : 'PTT'}
         </span>
       </button>

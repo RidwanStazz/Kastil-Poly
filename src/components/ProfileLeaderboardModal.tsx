@@ -19,14 +19,11 @@ import { apiClient, type ServiceMode, type UserProfile } from '../services/apiCl
 import { getTycoonTier } from '../utils/rankTier';
 import { RankBadge } from './RankBadge';
 import { AuthModal } from './AuthModal';
+import { CharacterToken3D } from './CharacterToken3D';
 
 export interface ProfileLeaderboardModalProps {
   initialTab?: 'profile' | 'leaderboard';
   onClose: () => void;
-}
-
-function getAvatarEmoji(avatarId: string): string {
-  return PLAYER_AVATARS.find((a) => a.id === avatarId)?.emoji ?? '👑';
 }
 
 export function ProfileLeaderboardModal({
@@ -93,33 +90,33 @@ export function ProfileLeaderboardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/72 backdrop-blur-md p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.profileModalTitle}
     >
       <div
-        className="glass-panel-strong flex flex-col w-full max-w-[470px] max-h-[88dvh] rounded-[26px] p-4 sm:p-5 border border-white/20 shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
+        className="arcade-modal flex flex-col w-full max-w-[475px] max-h-[85dvh] rounded-[28px] p-4 sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="flex items-center gap-2 text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">
-              <Trophy className="h-5 w-5 text-amber-300 shrink-0" />
+            <h2 className="flex items-center gap-2 text-lg sm:text-xl font-black text-[#3b2109] tracking-tight truncate">
+              <Trophy className="h-5 w-5 text-amber-600 shrink-0" />
               <span className="truncate">{t.profileModalTitle}</span>
             </h2>
             <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-full border-2 px-2 py-0.5 text-[10px] font-black shrink-0 ${
                 connectionMode === 'online'
-                  ? 'border-emerald-300/45 bg-emerald-500/18 text-emerald-200'
-                  : 'border-amber-300/35 bg-amber-400/12 text-amber-100'
+                  ? 'border-emerald-500 bg-emerald-100 text-emerald-900'
+                  : 'border-amber-500 bg-amber-100 text-amber-900'
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  connectionMode === 'online' ? 'bg-emerald-400' : 'bg-amber-300'
+                  connectionMode === 'online' ? 'bg-emerald-600' : 'bg-amber-600'
                 }`}
               />
               <span>{connectionMode === 'online' ? t.statusOnline : t.statusOffline}</span>
@@ -129,21 +126,21 @@ export function ProfileLeaderboardModal({
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20 shrink-0"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* 2-Tab iOS Segmented Control */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1 border border-white/10 mb-3 shrink-0">
+        {/* 2-Tab Segmented Control */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-amber-100/90 p-1 border-2 border-amber-300/80 mb-3 shrink-0">
           <button
             type="button"
             onClick={() => setTab('profile')}
-            className={`rounded-lg py-1.5 text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+            className={`rounded-xl py-1.5 text-xs font-black transition flex items-center justify-center gap-1.5 ${
               tab === 'profile'
-                ? 'bg-white/18 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-[#3b2109] shadow-sm border border-amber-300'
+                : 'text-[#8a5b2c] hover:text-[#3b2109]'
             }`}
           >
             <User className="h-3.5 w-3.5" />
@@ -152,10 +149,10 @@ export function ProfileLeaderboardModal({
           <button
             type="button"
             onClick={() => setTab('leaderboard')}
-            className={`rounded-lg py-1.5 text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+            className={`rounded-xl py-1.5 text-xs font-black transition flex items-center justify-center gap-1.5 ${
               tab === 'leaderboard'
-                ? 'bg-white/18 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-[#3b2109] shadow-sm border border-amber-300'
+                : 'text-[#8a5b2c] hover:text-[#3b2109]'
             }`}
           >
             <Crown className="h-3.5 w-3.5" />
@@ -164,23 +161,23 @@ export function ProfileLeaderboardModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto thin-scroll pr-0.5 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pr-1 pb-2 space-y-3">
           {tab === 'profile' ? (
             !user ? (
-              <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-br from-amber-400/12 via-white/[0.04] to-sky-400/10 p-5 text-center space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-400/15 text-2xl">
-                  👑
+              <div className="arcade-card rounded-2xl p-5 text-center space-y-3">
+                <div className="mx-auto flex items-center justify-center">
+                  <CharacterToken3D avatar="sultan" size="lg" showPedestal celebrate />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-white">{t.profileLoginPromptTitle}</h3>
-                  <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                  <h3 className="text-base font-black text-[#3b2109]">{t.profileLoginPromptTitle}</h3>
+                  <p className="mt-1 text-xs font-bold text-[#6a3f15] leading-relaxed">
                     {t.profileLoginPromptDesc}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAuthModalMode('login')}
-                  className="gold-cta w-full rounded-2xl py-2.5 text-sm font-extrabold"
+                  className="arcade-btn arcade-btn-gold w-full rounded-2xl py-2.5 text-sm font-black"
                 >
                   {t.profileOpenAuthBtn}
                 </button>
@@ -188,24 +185,28 @@ export function ProfileLeaderboardModal({
             ) : (
               <>
                 {/* Identity Card */}
-                <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-3.5 space-y-3">
+                <div className="arcade-card rounded-2xl p-3.5 space-y-3">
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300/55 bg-gradient-to-br from-amber-400/25 to-indigo-500/20 text-2xl shadow-lg">
-                        {getAvatarEmoji(editing ? editAvatar : user.avatar_id)}
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-500 bg-gradient-to-br from-sky-200 via-white to-amber-100 shadow overflow-hidden">
+                        <CharacterToken3D
+                          avatar={editing ? editAvatar : user.avatar_id}
+                          size="md"
+                          portraitOnly
+                        />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-base font-extrabold text-white truncate">
+                          <span className="text-base font-black text-[#3b2109] truncate">
                             {user.display_name}
                           </span>
                           {user.is_guest && (
-                            <span className="rounded-md bg-sky-500/20 border border-sky-300/35 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
+                            <span className="rounded-md bg-sky-100 border border-sky-400 px-1.5 py-0.5 text-[9px] font-black text-sky-900">
                               {t.profileGuestBadge}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate">@{user.username}</div>
+                        <div className="text-[11px] font-bold text-[#8a5b2c] truncate">@{user.username}</div>
                         <div className="mt-1">
                           <RankBadge points={user.points} size="xs" showPoints />
                         </div>
@@ -216,7 +217,7 @@ export function ProfileLeaderboardModal({
                       type="button"
                       onClick={() => setEditing((v) => !v)}
                       aria-label={t.profileEditBtn}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-slate-200 hover:bg-white/20 transition"
+                      className="arcade-btn arcade-btn-cream flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -224,14 +225,14 @@ export function ProfileLeaderboardModal({
 
                   {/* Inline Edit Form */}
                   {editing && (
-                    <div className="border-t border-white/10 pt-3 space-y-2.5">
+                    <div className="border-t-2 border-amber-200 pt-3 space-y-2.5">
                       <input
                         type="text"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
                         maxLength={24}
                         placeholder={t.authDisplayNamePlaceholder}
-                        className="w-full rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-300/60"
+                        className="w-full rounded-xl bg-white border-2 border-amber-300 px-3 py-2 text-xs font-black text-[#3b2109] focus:outline-none focus:border-amber-600"
                       />
                       <div className="grid grid-cols-6 gap-1.5">
                         {PLAYER_AVATARS.map((av) => {
@@ -242,13 +243,13 @@ export function ProfileLeaderboardModal({
                               type="button"
                               onClick={() => setEditAvatar(av.id)}
                               title={language === 'id' ? av.labelId : av.labelEn}
-                              className={`flex h-9 items-center justify-center rounded-xl border text-lg transition active:scale-90 ${
+                              className={`flex h-10 items-center justify-center rounded-xl border-2 transition active:scale-90 overflow-hidden ${
                                 active
-                                  ? 'bg-amber-400/25 border-amber-300/70 shadow'
-                                  : 'bg-white/[0.05] border-white/10 hover:bg-white/10'
+                                  ? 'bg-amber-200 border-amber-600 shadow'
+                                  : 'bg-white border-amber-200 hover:bg-amber-50'
                               }`}
                             >
-                              {av.emoji}
+                              <CharacterToken3D avatar={av.id} size="xs" portraitOnly />
                             </button>
                           );
                         })}
@@ -257,7 +258,7 @@ export function ProfileLeaderboardModal({
                         type="button"
                         onClick={handleSaveProfile}
                         disabled={saving}
-                        className="gold-cta w-full rounded-xl py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        className="arcade-btn arcade-btn-gold w-full rounded-xl py-2 text-xs font-black flex items-center justify-center gap-1.5 disabled:opacity-55"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>{t.profileSaveBtn}</span>
@@ -268,8 +269,8 @@ export function ProfileLeaderboardModal({
                   {/* Tier Progress Bar */}
                   {tier && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10.5px] font-semibold">
-                        <span className="text-slate-300">
+                      <div className="flex items-center justify-between text-[10.5px] font-black">
+                        <span className="text-[#6a3f15]">
                           {tier.nextMinPoints
                             ? t.profileNextTierLabel(
                                 tier.pointsToNext,
@@ -277,12 +278,12 @@ export function ProfileLeaderboardModal({
                               )
                             : t.profileMaxTierLabel}
                         </span>
-                        <span className="text-amber-200 font-bold tabular-nums">
+                        <span className="text-amber-800 font-black tabular-nums">
                           {user.points}
                           {tier.nextMinPoints ? ` / ${tier.nextMinPoints}` : ''}
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-black/40 border border-white/10">
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-amber-200/80 border border-amber-400/70">
                         <div
                           className={`h-full rounded-full bg-gradient-to-r ${tier.progressBarClass} transition-all duration-500`}
                           style={{ width: `${tier.progressPercent}%` }}
@@ -297,15 +298,13 @@ export function ProfileLeaderboardModal({
                   <button
                     type="button"
                     onClick={() => setAuthModalMode('upgrade')}
-                    className="w-full rounded-2xl border border-emerald-300/45 bg-emerald-500/18 hover:bg-emerald-500/26 px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition active:scale-[0.98]"
+                    className="arcade-btn arcade-btn-emerald w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <ShieldCheck className="h-4.5 w-4.5 text-emerald-300 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-extrabold text-emerald-100 truncate">
-                          {t.profileUpgradeBtn}
-                        </div>
-                        <div className="text-[10px] text-emerald-200/80 truncate">
+                      <ShieldCheck className="h-5 w-5 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-black leading-snug">{t.profileUpgradeBtn}</div>
+                        <div className="text-[10.5px] font-bold opacity-95 leading-snug">
                           {t.profileUpgradeDesc}
                         </div>
                       </div>
@@ -315,47 +314,47 @@ export function ProfileLeaderboardModal({
 
                 {/* Stats Grid */}
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                    <div className="text-[10px] font-semibold text-slate-400">
+                  <div className="arcade-card h-auto rounded-xl px-3 pt-3 pb-3.5">
+                    <div className="text-[10px] font-black text-[#8a5b2c] leading-snug">
                       {t.profileRatingLabel}
                     </div>
-                    <div className="mt-0.5 text-lg font-extrabold text-amber-200 tabular-nums">
+                    <div className="mt-0.5 text-lg font-black text-amber-800 tabular-nums leading-tight">
                       {user.points}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                    <div className="text-[10px] font-semibold text-slate-400">
+                  <div className="arcade-card h-auto rounded-xl px-3 pt-3 pb-3.5">
+                    <div className="text-[10px] font-black text-[#8a5b2c] leading-snug">
                       {t.profileMatchesLabel}
                     </div>
-                    <div className="mt-0.5 text-lg font-extrabold text-white tabular-nums">
+                    <div className="mt-0.5 text-lg font-black text-[#3b2109] tabular-nums leading-tight">
                       {user.wins} / {user.matches}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                    <div className="text-[10px] font-semibold text-slate-400">
+                  <div className="arcade-card h-auto rounded-xl px-3 pt-3 pb-3.5">
+                    <div className="text-[10px] font-black text-[#8a5b2c] leading-snug">
                       {t.profileWinRateLabel}
                     </div>
-                    <div className="mt-0.5 text-lg font-extrabold text-emerald-300 tabular-nums">
+                    <div className="mt-0.5 text-lg font-black text-emerald-700 tabular-nums leading-tight">
                       {winRate}%
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                    <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
-                      <Award className="h-3 w-3 text-sky-300" />
+                  <div className="arcade-card h-auto rounded-xl px-3 pt-3 pb-3.5">
+                    <div className="flex items-center gap-1 text-[10px] font-black text-[#8a5b2c] leading-snug">
+                      <Award className="h-3 w-3 text-sky-600 shrink-0" />
                       <span>{t.profileLandmarksLabel}</span>
                     </div>
-                    <div className="mt-0.5 text-lg font-extrabold text-sky-200 tabular-nums">
+                    <div className="mt-0.5 text-lg font-black text-sky-700 tabular-nums leading-tight">
                       {user.landmarks_built}
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-                    <Flame className="h-3.5 w-3.5 text-rose-300" />
+                <div className="arcade-card rounded-xl px-3 py-2.5 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-xs font-black text-[#5a3514]">
+                    <Flame className="h-3.5 w-3.5 text-rose-600" />
                     <span>{t.profileTakeoversLabel}</span>
                   </span>
-                  <span className="text-sm font-extrabold text-rose-200 tabular-nums">
+                  <span className="text-sm font-black text-rose-700 tabular-nums">
                     {user.takeovers_done}
                   </span>
                 </div>
@@ -364,7 +363,7 @@ export function ProfileLeaderboardModal({
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="w-full rounded-xl border border-rose-400/35 bg-rose-500/12 hover:bg-rose-500/22 py-2.5 text-xs font-bold text-rose-200 flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+                  className="arcade-btn arcade-btn-coral w-full rounded-xl py-2.5 text-xs font-black flex items-center justify-center gap-1.5"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>{t.profileSignOutBtn}</span>
@@ -375,17 +374,17 @@ export function ProfileLeaderboardModal({
             /* Tab 2: Leaderboard Top 20 */
             <div className="space-y-2">
               {lbMode === 'offline' && (
-                <div className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-1.5 text-[10.5px] font-semibold text-amber-100 text-center">
+                <div className="rounded-xl border-2 border-amber-400 bg-amber-100 px-3 py-1.5 text-[10.5px] font-black text-amber-900 text-center">
                   {t.leaderboardOfflineNote}
                 </div>
               )}
 
               {loadingLb ? (
-                <div className="py-10 text-center text-xs font-semibold text-slate-400">
+                <div className="py-10 text-center text-xs font-black text-[#8a5b2c]">
                   {t.leaderboardLoading}
                 </div>
               ) : leaderboard.length === 0 ? (
-                <div className="py-10 text-center text-xs font-semibold text-slate-400">
+                <div className="py-10 text-center text-xs font-black text-[#8a5b2c]">
                   {t.leaderboardEmpty}
                 </div>
               ) : (
@@ -397,37 +396,37 @@ export function ProfileLeaderboardModal({
                   return (
                     <div
                       key={row.id}
-                      className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 transition ${
+                      className={`flex items-center justify-between gap-2 rounded-2xl border-2 px-3 py-2 transition ${
                         isMe
-                          ? 'border-amber-300/60 bg-amber-400/15 shadow-[0_0_18px_rgba(245,196,81,0.18)]'
-                          : 'border-white/10 bg-white/[0.04]'
+                          ? 'border-amber-500 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 shadow-sm'
+                          : 'arcade-card'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`w-8 text-center text-xs font-extrabold shrink-0 tabular-nums ${
-                            rank <= 3 ? 'text-lg leading-none' : 'text-slate-400'
+                          className={`w-8 text-center text-xs font-black shrink-0 tabular-nums ${
+                            rank <= 3 ? 'text-lg leading-none' : 'text-[#8a5b2c]'
                           }`}
                         >
                           {medal}
                         </span>
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-base">
-                          {getAvatarEmoji(row.avatar_id)}
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-gradient-to-br from-sky-100 to-amber-50 shadow-sm overflow-hidden">
+                          <CharacterToken3D avatar={row.avatar_id} size="xs" portraitOnly />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-extrabold text-white truncate">
+                            <span className="text-xs font-black text-[#3b2109] truncate">
                               {row.display_name}
                             </span>
                             {isMe && (
-                              <span className="rounded bg-amber-300/25 border border-amber-300/50 px-1 py-0.5 text-[8.5px] font-extrabold text-amber-100 leading-none">
+                              <span className="rounded bg-amber-300 border border-amber-600 px-1 py-0.5 text-[8.5px] font-black text-[#3b2109] leading-none">
                                 {t.leaderboardYouBadge}
                               </span>
                             )}
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5">
                             <RankBadge points={row.points} size="xs" />
-                            <span className="text-[9.5px] text-slate-400 tabular-nums">
+                            <span className="text-[9.5px] font-bold text-[#7c4d1e] tabular-nums">
                               {row.wins} {t.leaderboardWinsShort}
                             </span>
                           </div>
@@ -435,10 +434,10 @@ export function ProfileLeaderboardModal({
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-sm font-extrabold text-amber-200 tabular-nums leading-none">
+                        <div className="text-sm font-black text-amber-800 tabular-nums leading-none">
                           {row.points}
                         </div>
-                        <div className="mt-0.5 text-[9px] font-semibold text-slate-400">
+                        <div className="mt-0.5 text-[9px] font-bold text-[#8a5b2c]">
                           {t.profileRatingLabel.split(' ')[0]}
                         </div>
                       </div>

@@ -85,6 +85,8 @@ import {
   WinReason,
 } from './game/rules';
 import { Board, FloatingMoneyEvent } from './components/Board';
+import { ArcadeWorldBackdrop } from './components/BoardAtmosphere';
+import { KastilPolyLogo } from './components/KastilPolyLogo';
 import { ParticleBurstEvent, ParticleEffectKind } from './components/ParticleOverlay';
 import { Dice3D } from './components/Dice3D';
 import { StartScreen } from './components/StartScreen';
@@ -4266,7 +4268,7 @@ function GameShell() {
             aria-live="polite"
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[90] pointer-events-none px-3 w-full max-w-[380px] flex justify-center"
           >
-            <div className="glass-panel-strong rounded-full border border-amber-300/45 px-4 py-2 text-xs font-bold text-amber-100 shadow-2xl text-center">
+            <div className="arcade-pill-cream rounded-full px-4 py-2 text-xs font-black text-[#3b2109] text-center">
               {authToast}
             </div>
           </div>
@@ -4293,24 +4295,24 @@ function GameShell() {
         }`}
       >
         {isBotTurn && currentPlayer && (
-          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-sky-300/50 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-sky-200 shadow-lg">
+          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-1 text-[10.5px] sm:text-xs font-black text-white shadow-[0_3px_0_#075985]">
             <span>{t.turnLabel}: {currentPlayer.name}</span>
           </div>
         )}
 
         {isTurnLockedByOther && !isBotTurn && currentPlayer && (
-          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-amber-200 shadow-lg">
+          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-amber-800/60 bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-3 py-1 text-[10.5px] sm:text-xs font-black text-amber-950 shadow-[0_3px_0_#92400e]">
             <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
           </div>
         )}
 
         {currentPlayer && !isBotTurn && !isTurnLockedByOther && (
-          <div className="flex items-center gap-2 rounded-full bg-black/30 border border-white/12 px-3 py-1">
+          <div className="arcade-pill-cream flex items-center gap-2 rounded-full px-3 py-1">
             <span
-              className="h-2.5 w-2.5 rounded-full shrink-0"
+              className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
               style={{ backgroundColor: currentPlayer.color }}
             />
-            <span className="text-[11px] sm:text-xs font-bold text-white whitespace-nowrap truncate max-w-[230px] sm:max-w-[260px]">
+            <span className="text-[11px] sm:text-xs font-black text-[#43230a] whitespace-nowrap truncate max-w-[230px] sm:max-w-[260px]">
               {isOnlineMatch ? t.onlineYourTurnBanner : `${t.turnLabel}: ${currentPlayer.name}`}
             </span>
           </div>
@@ -4329,11 +4331,11 @@ function GameShell() {
           type="button"
           disabled={!canRoll}
           onClick={() => void performDiceRoll(false)}
-          className={`hidden md:inline-flex gold-cta ${
+          className={`hidden md:inline-flex arcade-btn arcade-btn-gold ${
             canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
-          } items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-sm font-extrabold tracking-wide disabled:opacity-45 transition`}
+          } items-center justify-center gap-2 rounded-2xl px-7 py-3 text-sm sm:text-base font-black tracking-wide disabled:opacity-50`}
         >
-          <Dices className="h-4 w-4" />
+          <Dices className="h-5 w-5" />
           <span>
             {isBotTurn && currentPlayer
               ? t.botThinking(currentPlayer.name)
@@ -4352,13 +4354,13 @@ function GameShell() {
       {showCenterOverlay && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 w-full">
           {isBotTurn && currentPlayer && (
-            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-sky-300/50 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-sky-200 shadow-lg animate-pulse">
+            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-1 text-[10.5px] sm:text-xs font-black text-white shadow-lg animate-pulse">
               <span>{t.botThinking(currentPlayer.name)}</span>
             </div>
           )}
 
           {isTurnLockedByOther && !isBotTurn && currentPlayer && (
-            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-amber-200 shadow-lg">
+            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-amber-800/60 bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-3 py-1 text-[10.5px] sm:text-xs font-black text-amber-950 shadow-lg">
               <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
             </div>
           )}
@@ -4396,8 +4398,8 @@ function GameShell() {
               />
             </div>
           ) : (
-            <div className="rounded-2xl p-3.5 text-center bg-[#101828]/95 border border-amber-400/40 max-w-[245px] shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-              <p className="text-xs font-bold text-amber-200">
+            <div className="arcade-modal rounded-2xl p-3.5 text-center max-w-[245px]">
+              <p className="text-xs font-black text-[#43230a]">
                 {selectBoardMode === 'bomb' ? t.chaosPickBombTile : t.flightSelectHint}
               </p>
               <button
@@ -4407,7 +4409,7 @@ function GameShell() {
                   setSelectBoardMode('none');
                   endTurn('skip');
                 }}
-                className="mt-2.5 rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/20 disabled:opacity-40"
+                className="arcade-btn arcade-btn-cream mt-2.5 rounded-xl px-4 py-1.5 text-xs font-black disabled:opacity-40"
               >
                 {t.cancel}
               </button>
@@ -4419,55 +4421,46 @@ function GameShell() {
   );
 
   return (
-    <div
-      className={`relative flex flex-col h-[100dvh] lg:min-h-[100dvh] w-full ${theme.arenaBgClass} overflow-hidden`}
-    >
-      <div
-        className={`pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full ${theme.ambientGlowTop} blur-3xl`}
-      />
-      <div
-        className={`pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full ${theme.ambientGlowBottom} blur-3xl`}
-      />
+    <div className="relative flex flex-col justify-between h-[100dvh] lg:min-h-[100dvh] w-full overflow-hidden">
+      {/* Vibrant Festive Sky/World Background */}
+      <ArcadeWorldBackdrop themeId={theme.id} fxQuality={fxQuality} />
 
       {/* Top Bar */}
-      <header className="relative z-30 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-6 pb-1.5 sm:pb-2 border-b border-white/[0.08] bg-black/15 backdrop-blur-md shrink-0">
+      <header className="relative z-30 pt-[max(0.45rem,env(safe-area-inset-top))] flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-6 pb-1.5 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setConfirmExitOpen(true)}
             aria-label={t.back}
-            className="glass-panel flex h-8 w-8 sm:w-auto items-center justify-center gap-1 rounded-full sm:px-2.5 text-xs font-semibold text-slate-200 hover:bg-white/15 active:scale-95 transition shrink-0"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 sm:w-auto items-center justify-center gap-1 rounded-full sm:px-2.5 text-xs font-black shrink-0"
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft className="h-4 w-4" />
             <span className="hidden sm:inline">{t.back}</span>
           </button>
 
-          <div className="hidden md:flex items-baseline gap-2 truncate">
-            <span className="text-sm font-extrabold text-white tracking-tight whitespace-nowrap">
-              Kastil Poly
-            </span>
-            <span className="text-[10px] font-semibold tracking-wider text-amber-200/80 uppercase whitespace-nowrap">
-              {t.brandSub}
-            </span>
+          <div className="hidden md:flex items-center shrink-0">
+            <KastilPolyLogo size="sm" showByline={false} />
           </div>
         </div>
 
-        {/* Center Round + Active Global Event Pill + Online 35s Timer */}
+        {/* Center Red/Gold Festive Ribbon Round Badge + Online Timer + Event */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 rounded-full bg-white/[0.08] border border-white/12 px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-white whitespace-nowrap">
-            <span className="text-slate-300 font-medium hidden sm:inline">{t.roundLabel}</span>
-            <span className="font-mono tabular-nums text-amber-300">
+          <div className="arcade-ribbon-red flex items-center gap-1 rounded-full px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black tracking-wide whitespace-nowrap">
+            <span className="text-yellow-300 text-[10px]">★</span>
+            <span className="hidden sm:inline uppercase">{t.roundLabel}</span>
+            <span className="font-mono tabular-nums text-yellow-200">
               {round}/{maxRounds}
             </span>
+            <span className="text-yellow-300 text-[10px]">★</span>
           </div>
 
           {isOnlineMatch && (
             <div
               data-testid="online-turn-timer"
-              className={`flex items-center gap-1 rounded-full border px-2 sm:px-2.5 py-1 font-mono text-[10.5px] sm:text-[11px] font-extrabold tabular-nums whitespace-nowrap ${
+              className={`flex items-center gap-1 rounded-full border-2 px-2 sm:px-2.5 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-black tabular-nums whitespace-nowrap shadow ${
                 turnRemainingSec <= 8
-                  ? 'border-rose-400/70 bg-rose-500/25 text-rose-100 animate-pulse'
-                  : 'border-sky-300/40 bg-sky-400/15 text-sky-100'
+                  ? 'border-red-900 bg-rose-500 text-white animate-pulse'
+                  : 'border-sky-900/40 bg-sky-100 text-sky-950'
               }`}
             >
               <Clock className="h-3 w-3 shrink-0" />
@@ -4479,10 +4472,10 @@ function GameShell() {
             type="button"
             onClick={() => setEventPopoverOpen(true)}
             aria-label={`${t.globalEventLabel}: ${eventCopy.name}`}
-            className={`flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap transition active:scale-95 border max-w-[96px] sm:max-w-none ${
+            className={`arcade-btn flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-black whitespace-nowrap max-w-[96px] sm:max-w-none ${
               globalEvent === 'normal'
-                ? 'bg-white/[0.06] border-white/12 text-slate-300 hover:bg-white/12'
-                : 'bg-amber-400/20 border-amber-300/60 text-amber-100 shadow-[0_0_16px_rgba(245,196,81,0.28)]'
+                ? 'arcade-btn-cream'
+                : 'arcade-btn-gold'
             }`}
           >
             <Sparkles className="h-3 w-3 shrink-0" />
@@ -4501,9 +4494,9 @@ function GameShell() {
               }}
               aria-label={t.emoteTrayTitle}
               title={t.emoteTrayTitle}
-              className="glass-panel hidden md:flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold text-amber-200 hover:bg-white/15 active:scale-95 transition"
+              className="arcade-btn arcade-btn-cream hidden md:flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-black"
             >
-              <Smile className="h-3.5 w-3.5" />
+              <Smile className="h-3.5 w-3.5 text-amber-700" />
             </button>
           )}
 
@@ -4513,10 +4506,8 @@ function GameShell() {
             onClick={toggleBoardViewMode}
             aria-label={t.boardViewAria}
             title={t.boardViewAria}
-            className={`glass-panel flex h-8 items-center justify-center rounded-full px-2 sm:px-2.5 text-[10.5px] font-extrabold transition active:scale-95 shrink-0 ${
-              boardViewMode === '3d'
-                ? 'border-amber-300/50 text-amber-200'
-                : 'border-sky-300/40 text-sky-200'
+            className={`arcade-btn flex h-8 items-center justify-center rounded-full px-2 sm:px-2.5 text-[10.5px] font-black shrink-0 ${
+              boardViewMode === '3d' ? 'arcade-btn-sky' : 'arcade-btn-cream'
             }`}
           >
             <span>{boardViewMode === '3d' ? t.boardView3D : t.boardView2D}</span>
@@ -4528,9 +4519,9 @@ function GameShell() {
             onClick={() => setThemeOpen(true)}
             aria-label={t.themeBtn}
             title={t.themeBtn}
-            className="glass-panel flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-bold text-amber-100 hover:bg-white/15 active:scale-95 transition shrink-0"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-black shrink-0"
           >
-            <Palette className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <Palette className="h-3.5 w-3.5 text-amber-700 shrink-0" />
             <span className="hidden sm:inline leading-none">{theme.emoji}</span>
           </button>
 
@@ -4539,20 +4530,20 @@ function GameShell() {
             onClick={handleToggleFx}
             title={fxQuality === 'full' ? t.fxFull : t.fxLight}
             aria-label={fxQuality === 'full' ? t.fxFull : t.fxLight}
-            className={`glass-panel hidden sm:flex h-8 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-bold transition active:scale-95 ${
-              fxQuality === 'full' ? 'text-amber-200 border-amber-300/35' : 'text-slate-400'
+            className={`arcade-btn arcade-btn-cream hidden sm:flex h-8 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-black ${
+              fxQuality === 'full' ? 'text-amber-800' : 'text-slate-500'
             }`}
           >
             <Zap className="h-3 w-3" />
             <span>{fxQuality === 'full' ? 'FX' : 'Lite'}</span>
           </button>
 
-          <div className="glass-panel flex items-center rounded-full p-0.5 text-[10.5px] sm:text-[11px] font-bold">
+          <div className="arcade-pill-cream flex items-center rounded-full p-0.5 text-[10px] sm:text-[11px] font-black">
             <button
               type="button"
               onClick={() => setLanguage('id')}
               className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
-                language === 'id' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
+                language === 'id' ? 'bg-amber-500 text-white shadow-sm' : 'text-[#6a3f15] hover:text-amber-900'
               }`}
             >
               ID
@@ -4561,7 +4552,7 @@ function GameShell() {
               type="button"
               onClick={() => setLanguage('en')}
               className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
-                language === 'en' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
+                language === 'en' ? 'bg-amber-500 text-white shadow-sm' : 'text-[#6a3f15] hover:text-amber-900'
               }`}
             >
               EN
@@ -4572,12 +4563,12 @@ function GameShell() {
             type="button"
             onClick={handleToggleMute}
             aria-label={muted ? t.audioOff : t.audioOn}
-            className="glass-panel flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/15 active:scale-95 transition shrink-0"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full shrink-0"
           >
             {muted ? (
-              <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+              <VolumeX className="h-3.5 w-3.5 text-rose-600" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+              <Volume2 className="h-3.5 w-3.5 text-emerald-700" />
             )}
           </button>
         </div>
@@ -4613,18 +4604,18 @@ function GameShell() {
           }}
         />
         {logs[0] && (
-          <div className="px-3 pb-1 flex items-center gap-2">
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] px-2.5 py-1 text-[11px] text-slate-200 truncate">
+          <div className="px-2.5 pb-0.5 flex items-center gap-1.5">
+            <div className="arcade-pill-cream flex-1 min-w-0 flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#43230a] truncate">
               <span
-                className="h-1.5 w-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: logs[0].playerColor ?? '#fbbf24' }}
+                className="h-2 w-2 rounded-full border border-black/15 shrink-0"
+                style={{ backgroundColor: logs[0].playerColor ?? '#f59e0b' }}
               />
               <span className="truncate">{logs[0].message}</span>
             </div>
             <button
               type="button"
               onClick={handleToggleFx}
-              className="sm:hidden shrink-0 rounded-lg bg-white/[0.06] border border-white/12 px-2 py-1 text-[10px] font-bold text-amber-200"
+              className="arcade-btn arcade-btn-cream sm:hidden shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-black text-amber-800"
             >
               {fxQuality === 'full' ? 'FX' : 'Lite'}
             </button>
@@ -4639,15 +4630,15 @@ function GameShell() {
           <div
             role="status"
             aria-live="polite"
-            className="animate-event-banner pointer-events-none fixed left-1/2 top-16 z-50 w-[90%] max-w-[420px] rounded-2xl border border-amber-300/65 bg-gradient-to-r from-[#1e1b4b]/95 via-[#312e81]/95 to-[#1e1b4b]/95 px-5 py-3 text-center shadow-[0_12px_40px_rgba(245,196,81,0.4)]"
+            className="animate-event-banner pointer-events-none fixed left-1/2 top-16 z-50 w-[90%] max-w-[420px] rounded-2xl border-2 border-[#fef08a] bg-gradient-to-b from-[#f43f5e] via-[#dc2626] to-[#991b1b] px-5 py-3 text-center shadow-[0_6px_0_#7f1d1d,0_14px_34px_rgba(15,23,42,0.48)]"
           >
-            <div className="text-[10px] font-extrabold tracking-[0.18em] text-amber-300 uppercase">
+            <div className="text-[10px] font-black tracking-[0.2em] text-yellow-200 uppercase">
               {t.eventChangedPrefix}
             </div>
-            <div className="text-lg font-extrabold text-white tracking-tight">
+            <div className="text-lg font-black text-white arcade-outline-text tracking-tight">
               {t.events[eventBanner].name}
             </div>
-            <div className="text-xs text-amber-100/90 mt-0.5">{t.events[eventBanner].desc}</div>
+            <div className="text-xs font-bold text-amber-50 mt-0.5">{t.events[eventBanner].desc}</div>
           </div>
         )}
 
@@ -4709,6 +4700,7 @@ function GameShell() {
               particleBursts={particleBursts}
               fxQuality={fxQuality}
               chaosDeckActive={pendingDecision?.kind === 'chaosCard' || selectBoardMode === 'bomb'}
+              playerRows={players.length >= 4 ? 2 : 1}
             />
           </section>
 
@@ -4745,9 +4737,9 @@ function GameShell() {
                         tradesUsedThisTurn >= TRADE_CONSTANTS.MAX_TRADES_PER_TURN
                       }
                       onClick={() => handleOpenTrade()}
-                      className="glass-panel flex items-center justify-center gap-1.5 rounded-xl border border-amber-300/35 px-3 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-400/15 active:scale-[0.97] disabled:opacity-40 transition"
+                      className="arcade-btn arcade-btn-cream flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black disabled:opacity-40"
                     >
-                      <Handshake className="h-3.5 w-3.5" />
+                      <Handshake className="h-3.5 w-3.5 text-amber-700" />
                       <span>{t.tradeBtn}</span>
                     </button>
                     <VoicePTTButton
@@ -4761,10 +4753,10 @@ function GameShell() {
               />
             ) : (
               <div className="flex flex-col gap-2.5 w-full h-full min-h-0 max-h-[660px]">
-                <div className="glass-panel flex flex-col rounded-2xl p-3.5 flex-1 min-h-[340px]">
-                  <div className="mb-2.5 flex items-center gap-2 border-b border-white/10 pb-2 shrink-0">
-                    <ScrollText className="h-4 w-4 text-amber-300" />
-                    <h2 className="text-xs font-extrabold text-white tracking-wide">
+                <div className="arcade-panel flex flex-col rounded-2xl p-3.5 flex-1 min-h-[340px]">
+                  <div className="mb-2.5 flex items-center gap-2 border-b-2 border-[#e0c690] pb-2 shrink-0">
+                    <ScrollText className="h-4 w-4 text-amber-700" />
+                    <h2 className="text-xs font-black text-[#43230a] tracking-wide">
                       {t.activityLog}
                     </h2>
                   </div>
@@ -4784,9 +4776,9 @@ function GameShell() {
                       tradesUsedThisTurn >= TRADE_CONSTANTS.MAX_TRADES_PER_TURN
                     }
                     onClick={() => handleOpenTrade()}
-                    className="glass-panel flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-amber-300/35 px-3 py-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-400/15 active:scale-[0.97] disabled:opacity-40 transition"
+                    className="arcade-btn arcade-btn-cream flex-1 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-black disabled:opacity-45"
                   >
-                    <Handshake className="h-3.5 w-3.5" />
+                    <Handshake className="h-3.5 w-3.5 text-amber-700" />
                     <span>{t.tradeBtn}</span>
                   </button>
 
@@ -4795,10 +4787,8 @@ function GameShell() {
                       type="button"
                       onClick={() => setEmoteTrayOpen((v) => !v)}
                       aria-label={t.emoteTrayTitle}
-                      className={`glass-panel flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold transition active:scale-[0.97] ${
-                        emoteTrayOpen
-                          ? 'border-amber-300/70 bg-amber-400/20 text-amber-200'
-                          : 'border-white/15 text-slate-100 hover:bg-white/15'
+                      className={`arcade-btn flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-black ${
+                        emoteTrayOpen ? 'arcade-btn-gold' : 'arcade-btn-cream'
                       }`}
                     >
                       <Smile className="h-3.5 w-3.5" />
@@ -4812,19 +4802,51 @@ function GameShell() {
         </div>
       </main>
 
-      {/* Mobile Bottom Thumb Dock (Adaptive by Game Mode) */}
-      <div className="relative z-30 md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 pt-2 border-t border-white/[0.08] bg-[#0b101d]/85 backdrop-blur-xl shrink-0">
+      {/* Mobile Bottom Thumb Dock (Chunky Golden LEMPAR DADU + Cream Arcade Buttons) */}
+      <div className="relative z-30 md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 pt-1.5 shrink-0">
         <div className="flex items-center gap-2">
+          {lastMatchMode === 'online' && (
+            <button
+              type="button"
+              onClick={handleOpenMobileChat}
+              aria-label={t.chatTitle}
+              className="arcade-btn arcade-btn-cream relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+            >
+              <MessageCircle className="h-5 w-5 text-sky-700" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border border-white bg-rose-500 px-1 text-[9.5px] font-black text-white shadow">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+          )}
+
+          {lastMatchMode !== 'local' && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileChatOpen(false);
+                setEmoteTrayOpen((v) => !v);
+              }}
+              aria-label={t.emoteTrayTitle}
+              className={`arcade-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                emoteTrayOpen ? 'arcade-btn-gold' : 'arcade-btn-cream'
+              }`}
+            >
+              <Smile className="h-5 w-5" />
+            </button>
+          )}
+
           <button
             type="button"
             disabled={!canRoll}
             onClick={() => void performDiceRoll(false)}
-            className={`gold-cta ${
+            className={`arcade-btn arcade-btn-gold ${
               canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
-            } flex-1 min-w-0 flex items-center justify-center gap-1.5 rounded-full py-3 px-3 text-xs sm:text-sm font-extrabold tracking-wide disabled:opacity-45 transition`}
+            } flex-1 min-w-0 flex items-center justify-center gap-2 rounded-2xl py-3 px-3 text-sm font-black tracking-wide disabled:opacity-50`}
           >
-            <Dices className="h-4 w-4 shrink-0" />
-            <span className="truncate">
+            <Dices className="h-5 w-5 shrink-0" />
+            <span className="truncate uppercase">
               {isBotTurn && currentPlayer
                 ? t.botThinking(currentPlayer.name)
                 : isTurnLockedByOther && currentPlayer
@@ -4849,42 +4871,10 @@ function GameShell() {
               }
               onClick={() => handleOpenTrade()}
               aria-label={t.tradeBtn}
-              className="glass-panel flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-amber-300/35 px-3.5 text-xs font-extrabold text-amber-200 hover:bg-amber-400/15 active:scale-95 disabled:opacity-40 transition"
+              className="arcade-btn arcade-btn-cream flex h-12 shrink-0 items-center justify-center gap-1 rounded-2xl px-3 text-xs font-black disabled:opacity-45"
             >
-              <Handshake className="h-4 w-4 shrink-0" />
+              <Handshake className="h-4 w-4 shrink-0 text-amber-700" />
               <span>{t.tradeBtn}</span>
-            </button>
-          )}
-
-          {lastMatchMode === 'online' && (
-            <button
-              type="button"
-              onClick={handleOpenMobileChat}
-              aria-label={t.chatTitle}
-              className="relative glass-panel flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-100 hover:bg-white/15 active:scale-95 transition"
-            >
-              <MessageCircle className="h-4.5 w-4.5" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9.5px] font-extrabold text-white shadow">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          {lastMatchMode !== 'local' && (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileChatOpen(false);
-                setEmoteTrayOpen((v) => !v);
-              }}
-              aria-label={t.emoteTrayTitle}
-              className={`glass-panel flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-95 transition ${
-                emoteTrayOpen ? 'border-amber-300/70 bg-amber-400/20 text-amber-200' : 'text-slate-100'
-              }`}
-            >
-              <Smile className="h-4.5 w-4.5" />
             </button>
           )}
 
@@ -4914,30 +4904,30 @@ function GameShell() {
       {/* Global Event Info Popover */}
       {eventPopoverOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
           onClick={() => setEventPopoverOpen(false)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="glass-panel-strong w-full max-w-[330px] rounded-3xl p-5 border border-amber-300/35 shadow-2xl"
+            className="arcade-modal w-full max-w-[330px] rounded-3xl p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
-                <p className="text-[11px] font-semibold text-amber-300">{t.globalEventLabel}</p>
-                <h2 className="text-lg font-extrabold text-white">{eventCopy.name}</h2>
+                <p className="text-[11px] font-black text-amber-700 uppercase">{t.globalEventLabel}</p>
+                <h2 className="text-lg font-black text-[#43230a]">{eventCopy.name}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setEventPopoverOpen(false)}
                 aria-label={t.close}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"
+                className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-sm text-slate-200 leading-relaxed">{eventCopy.desc}</p>
+            <p className="text-sm font-bold text-[#5a3514] leading-relaxed">{eventCopy.desc}</p>
           </div>
         </div>
       )}
@@ -4975,12 +4965,12 @@ function GameShell() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full border border-amber-300/75 bg-[#0f172a]/95 px-2.5 py-1.5 backdrop-blur-2xl shadow-[0_12px_38px_rgba(245,196,81,0.45)] max-w-[94vw]"
+          className="arcade-pill-cream fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full px-2.5 py-1.5 max-w-[94vw]"
         >
           <button
             type="button"
             onClick={() => voicePlayer.unlockAndResumeQueue()}
-            className="gold-cta gold-cta-shimmer flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap"
+            className="arcade-btn arcade-btn-gold flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-black whitespace-nowrap"
           >
             <span>{t.voiceTapEnableBtn}</span>
           </button>
@@ -4988,7 +4978,7 @@ function GameShell() {
             type="button"
             onClick={() => stopVoicePlayback()}
             aria-label={t.close}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"
+            className="arcade-btn arcade-btn-cream flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -5005,15 +4995,15 @@ function GameShell() {
             <div
               role="status"
               aria-live="polite"
-              className="fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2.5 rounded-full border border-amber-300/55 bg-[#0f172a]/92 px-3.5 py-2 backdrop-blur-2xl shadow-[0_12px_36px_rgba(245,196,81,0.35)] max-w-[92vw]"
+              className="arcade-pill-cream fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2.5 rounded-full px-3.5 py-2 max-w-[92vw]"
             >
               <span
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/80 text-xs animate-speaking-ring"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white text-xs animate-speaking-ring"
                 style={{ backgroundColor: pillItem.senderColor }}
               >
                 {pillItem.senderAvatar}
               </span>
-              <span className="truncate text-xs font-extrabold text-white">
+              <span className="truncate text-xs font-black text-[#3b2109]">
                 {t.voiceSpeaking(
                   pillItem.senderName,
                   Math.max(1, Math.round((pillItem.durationMs ?? 1000) / 1000))
@@ -5026,7 +5016,7 @@ function GameShell() {
                     setManualVoicePill(null);
                     voicePlayer.toggleManualPlay(pillItem);
                   }}
-                  className="gold-cta shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold"
+                  className="arcade-btn arcade-btn-gold shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-black"
                 >
                   <Play className="h-3 w-3" />
                   <span>{t.voicePlayBtn}</span>
@@ -5036,7 +5026,7 @@ function GameShell() {
                   type="button"
                   onClick={() => stopVoicePlayback()}
                   aria-label={t.voiceStopBtn}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-white/25"
+                  className="arcade-btn arcade-btn-cream shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-black"
                 >
                   <Pause className="h-3 w-3" />
                   <span>{t.voiceStopBtn}</span>
@@ -5051,7 +5041,7 @@ function GameShell() {
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed left-1/2 bottom-[84px] md:bottom-20 z-50 -translate-x-1/2 max-w-[90vw] rounded-2xl border border-white/20 bg-[#10192c]/95 px-4 py-2 text-center text-xs font-bold text-amber-100 shadow-2xl backdrop-blur-xl"
+          className="arcade-pill-cream pointer-events-none fixed left-1/2 bottom-[84px] md:bottom-20 z-50 -translate-x-1/2 max-w-[90vw] rounded-2xl px-4 py-2 text-center text-xs font-black text-[#3b2109]"
         >
           {socialToast}
         </div>
@@ -5146,22 +5136,22 @@ function GameShell() {
       {/* Exit Confirmation Dialog */}
       {confirmExitOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setConfirmExitOpen(false)}
         >
           <div
-            className="glass-panel-strong w-full max-w-[320px] rounded-3xl p-5 text-center border border-white/18 shadow-2xl"
+            className="arcade-modal w-full max-w-[330px] rounded-[28px] p-5 text-center"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-extrabold text-white">{t.confirmExitTitle}</h2>
-            <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">{t.confirmExitDesc}</p>
+            <h2 className="text-lg font-black text-[#3b2109]">{t.confirmExitTitle}</h2>
+            <p className="mt-1.5 text-xs font-bold text-[#6a3f15] leading-relaxed">{t.confirmExitDesc}</p>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmExitOpen(false)}
-                className="rounded-xl border border-white/15 bg-white/10 py-2.5 text-xs font-bold text-slate-100 hover:bg-white/15"
+                className="arcade-btn arcade-btn-cream rounded-xl py-2.5 text-xs font-black"
               >
                 {t.stay}
               </button>
@@ -5188,7 +5178,7 @@ function GameShell() {
                   setConfirmExitOpen(false);
                   setScreen('title');
                 }}
-                className="rounded-xl bg-rose-500/85 hover:bg-rose-500 py-2.5 text-xs font-bold text-white"
+                className="arcade-btn arcade-btn-coral rounded-xl py-2.5 text-xs font-black"
               >
                 {t.exitGame}
               </button>
@@ -5236,7 +5226,7 @@ function GameShell() {
           aria-live="polite"
           className="fixed top-4 left-1/2 -translate-x-1/2 z-[90] pointer-events-none px-3 w-full max-w-[380px] flex justify-center"
         >
-          <div className="glass-panel-strong rounded-full border border-amber-300/45 px-4 py-2 text-xs font-bold text-amber-100 shadow-2xl text-center">
+          <div className="arcade-pill-cream rounded-full px-4 py-2 text-xs font-black text-[#3b2109] text-center">
             {authToast}
           </div>
         </div>

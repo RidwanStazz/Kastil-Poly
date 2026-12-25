@@ -11,6 +11,7 @@ import {
   getPropertyInvestedValue,
   getTradeableProperties,
 } from '../game/trade';
+import { CharacterToken3D } from './CharacterToken3D';
 
 interface TradeBuilderModalProps {
   sender: PlayerState;
@@ -130,27 +131,29 @@ export function TradeBuilderModal({
     estimate: number,
     accentClass: string
   ) => (
-    <div className="flex flex-col rounded-2xl border border-white/12 bg-white/[0.05] p-3 min-w-0">
-      <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10">
+    <div className="arcade-card flex flex-col rounded-2xl p-3 min-w-0">
+      <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b-2 border-amber-200">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/80 text-xs"
-            style={{ backgroundColor: owner.color }}
+          <div
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white shadow overflow-hidden"
+            style={{
+              background: `radial-gradient(circle at 30% 30%, ${owner.lightColor}, ${owner.color} 80%)`,
+            }}
           >
-            {owner.avatar}
-          </span>
-          <span className="truncate text-xs font-extrabold text-white">{title}</span>
+            <CharacterToken3D avatar={owner.avatar} size="xs" portraitOnly />
+          </div>
+          <span className="truncate text-xs font-black text-[#3b2109]">{title}</span>
         </div>
-        <span className={`font-mono text-[10.5px] font-extrabold shrink-0 ${accentClass}`}>
+        <span className={`font-mono text-[10.5px] font-black shrink-0 ${accentClass}`}>
           {formatMoney(estimate)}
         </span>
       </div>
 
       {/* Cash controls */}
       <div className="mb-2.5">
-        <div className="flex items-center justify-between text-[10px] text-slate-300 mb-1">
-          <span className="font-semibold">{t.tradeCashLabel}</span>
-          <span className="font-mono font-bold text-emerald-200">
+        <div className="flex items-center justify-between text-[10px] font-bold text-[#6a3f15] mb-1">
+          <span>{t.tradeCashLabel}</span>
+          <span className="font-mono font-black text-emerald-700">
             {formatMoney(cash)} / {formatMoney(owner.cash)}
           </span>
         </div>
@@ -166,14 +169,14 @@ export function TradeBuilderModal({
             setWarning(null);
             setCash(Number(e.target.value));
           }}
-          className="w-full accent-amber-400 cursor-pointer"
+          className="w-full accent-amber-500 cursor-pointer"
         />
         <div className="mt-1.5 grid grid-cols-3 gap-1">
           <button
             type="button"
             disabled={cash <= 0}
             onClick={() => adjustCash(cash, -TRADE_CONSTANTS.QUICK_CASH_STEP, maxCash, setCash)}
-            className="flex items-center justify-center gap-0.5 rounded-lg bg-white/[0.08] border border-white/12 py-1 text-[10px] font-bold text-slate-200 hover:bg-white/15 disabled:opacity-35"
+            className="arcade-btn arcade-btn-cream flex items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-black disabled:opacity-40"
           >
             <Minus className="h-2.5 w-2.5" />
             <span>50K</span>
@@ -182,7 +185,7 @@ export function TradeBuilderModal({
             type="button"
             disabled={cash >= maxCash}
             onClick={() => adjustCash(cash, TRADE_CONSTANTS.QUICK_CASH_STEP, maxCash, setCash)}
-            className="flex items-center justify-center gap-0.5 rounded-lg bg-white/[0.08] border border-white/12 py-1 text-[10px] font-bold text-emerald-200 hover:bg-white/15 disabled:opacity-35"
+            className="arcade-btn arcade-btn-emerald flex items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-black disabled:opacity-40"
           >
             <Plus className="h-2.5 w-2.5" />
             <span>50K</span>
@@ -191,7 +194,7 @@ export function TradeBuilderModal({
             type="button"
             disabled={cash >= maxCash}
             onClick={() => adjustCash(cash, 100, maxCash, setCash)}
-            className="flex items-center justify-center gap-0.5 rounded-lg bg-white/[0.08] border border-white/12 py-1 text-[10px] font-bold text-amber-200 hover:bg-white/15 disabled:opacity-35"
+            className="arcade-btn arcade-btn-gold flex items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-black disabled:opacity-40"
           >
             <Plus className="h-2.5 w-2.5" />
             <span>100K</span>
@@ -200,12 +203,12 @@ export function TradeBuilderModal({
       </div>
 
       {/* Properties */}
-      <div className="text-[10px] font-semibold text-slate-300 mb-1">
+      <div className="text-[10px] font-black text-[#6a3f15] mb-1">
         {t.tradePropertiesLabel}
       </div>
       <div className="thin-scroll max-h-[140px] sm:max-h-[175px] overflow-y-auto space-y-1 pr-0.5">
         {tradeable.length === 0 && locked.length === 0 && (
-          <p className="text-[10.5px] text-slate-400 py-2 text-center">{t.tradeNoProps}</p>
+          <p className="text-[10.5px] font-bold text-[#8a5b2c] py-2 text-center">{t.tradeNoProps}</p>
         )}
 
         {tradeable.map((tileIdx) => {
@@ -221,27 +224,27 @@ export function TradeBuilderModal({
               key={tileIdx}
               type="button"
               onClick={() => toggleProp(tileIdx, selectedIds, setSelectedIds)}
-              className={`w-full flex items-center justify-between gap-2 rounded-xl border px-2 py-1.5 text-left transition ${
+              className={`w-full flex items-center justify-between gap-2 rounded-xl border-2 px-2 py-1.5 text-left transition ${
                 selected
-                  ? 'border-amber-300/80 bg-amber-400/20 text-white'
-                  : 'border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/10'
+                  ? 'border-amber-600 bg-amber-200/90 text-[#3b2109]'
+                  : 'border-amber-200 bg-white text-[#5a3514] hover:bg-amber-50'
               }`}
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
                   style={{ backgroundColor: groupHex }}
                 />
-                <span className="truncate text-[11px] font-bold">{tileCopy.name}</span>
+                <span className="truncate text-[11px] font-black">{tileCopy.name}</span>
                 {prop && prop.level > 0 && (
-                  <span className="text-[9px] font-mono text-amber-200 shrink-0">
+                  <span className="text-[9px] font-mono font-black text-amber-800 shrink-0">
                     Lv.{prop.level}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <span className="font-mono text-[9.5px] text-slate-300">{formatMoney(value)}</span>
-                {selected && <Check className="h-3 w-3 text-amber-300" />}
+                <span className="font-mono text-[9.5px] font-bold text-[#7c4d1e]">{formatMoney(value)}</span>
+                {selected && <Check className="h-3.5 w-3.5 text-amber-800" />}
               </div>
             </button>
           );
@@ -255,18 +258,18 @@ export function TradeBuilderModal({
             <div
               key={tileIdx}
               title={t.tradeLandmarkLocked}
-              className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/25 px-2 py-1.5 opacity-55"
+              className="w-full flex items-center justify-between gap-2 rounded-xl border border-amber-300/60 bg-amber-100/60 px-2 py-1.5 opacity-65"
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className="h-2.5 w-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: groupHex }}
                 />
-                <span className="truncate text-[11px] font-semibold text-slate-300">
+                <span className="truncate text-[11px] font-bold text-[#6a3f15]">
                   {tileCopy.name}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-200 shrink-0">
+              <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-amber-900 shrink-0">
                 <Lock className="h-2.5 w-2.5" />
                 Lv.4
               </span>
@@ -279,7 +282,7 @@ export function TradeBuilderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -287,16 +290,16 @@ export function TradeBuilderModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel-strong flex flex-col w-full max-w-[600px] max-h-[92dvh] rounded-3xl p-4 sm:p-5 border border-white/20 shadow-2xl overflow-hidden"
+        className="arcade-modal flex flex-col w-full max-w-[610px] max-h-[92dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b-2 border-amber-200 shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <Handshake className="h-4.5 w-4.5 text-amber-300" />
-              <h2 className="text-base font-extrabold text-white">{t.tradeTitle}</h2>
+              <Handshake className="h-5 w-5 text-amber-700" />
+              <h2 className="text-base font-black text-[#3b2109]">{t.tradeTitle}</h2>
             </div>
-            <p className="text-[11px] text-amber-200/90 mt-0.5 font-semibold">
+            <p className="text-[11px] text-amber-800 mt-0.5 font-black">
               {t.tradeRemainingLabel(Math.max(0, tradesRemaining))}
             </p>
           </div>
@@ -304,7 +307,7 @@ export function TradeBuilderModal({
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
           >
             <X className="h-4 w-4" />
           </button>
@@ -312,8 +315,8 @@ export function TradeBuilderModal({
 
         {/* Optional target switcher when 2+ rivals exist */}
         {allTargets && allTargets.length > 1 && onChangeTarget && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 border-b border-white/[0.08] shrink-0">
-            <span className="text-[10px] font-bold text-slate-400 shrink-0 mr-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 border-b border-amber-200 shrink-0">
+            <span className="text-[10px] font-black text-[#7c4d1e] shrink-0 mr-1">
               {t.tradePickTarget}:
             </span>
             {allTargets.map((cand) => (
@@ -321,13 +324,13 @@ export function TradeBuilderModal({
                 key={cand.id}
                 type="button"
                 onClick={() => onChangeTarget(cand.id)}
-                className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-[11px] font-black transition ${
                   cand.id === target.id
-                    ? 'border-amber-300/70 bg-amber-400/20 text-white'
-                    : 'border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/12'
+                    ? 'border-amber-600 bg-amber-200 text-[#3b2109]'
+                    : 'border-amber-200 bg-white text-[#6a3f15] hover:bg-amber-50'
                 }`}
               >
-                <span>{cand.avatar}</span>
+                <CharacterToken3D avatar={cand.avatar} size="xs" portraitOnly />
                 <span>{cand.name}</span>
               </button>
             ))}
@@ -348,7 +351,7 @@ export function TradeBuilderModal({
               senderTradeable,
               senderLocked,
               offerEstimate,
-              'text-emerald-300'
+              'text-emerald-700'
             )}
             {renderSide(
               target,
@@ -361,23 +364,23 @@ export function TradeBuilderModal({
               targetTradeable,
               targetLocked,
               requestEstimate,
-              'text-sky-300'
+              'text-sky-700'
             )}
           </div>
         </div>
 
         {/* Fairness / Estimate summary */}
-        <div className="rounded-xl bg-black/30 border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-[11px] shrink-0">
-          <span className="font-semibold text-slate-300">{t.tradeEstimatedLabel}</span>
-          <div className="flex items-center gap-2 font-mono font-extrabold">
-            <span className="text-emerald-300">{formatMoney(offerEstimate)}</span>
-            <ArrowLeftRight className="h-3.5 w-3.5 text-amber-300" />
-            <span className="text-sky-300">{formatMoney(requestEstimate)}</span>
+        <div className="rounded-xl bg-amber-100 border-2 border-amber-300 px-3 py-2 flex items-center justify-between gap-2 text-[11px] shrink-0">
+          <span className="font-black text-[#6a3f15]">{t.tradeEstimatedLabel}</span>
+          <div className="flex items-center gap-2 font-mono font-black">
+            <span className="text-emerald-700">{formatMoney(offerEstimate)}</span>
+            <ArrowLeftRight className="h-3.5 w-3.5 text-amber-700" />
+            <span className="text-sky-700">{formatMoney(requestEstimate)}</span>
           </div>
         </div>
 
         {warning && (
-          <p className="mt-1.5 text-center text-[11px] font-semibold text-rose-300 shrink-0">
+          <p className="mt-1.5 text-center text-[11px] font-black text-rose-700 shrink-0">
             {warning}
           </p>
         )}
@@ -387,7 +390,7 @@ export function TradeBuilderModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-white/15 bg-white/[0.08] px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/15"
+            className="arcade-btn arcade-btn-cream rounded-full px-4 py-2.5 text-xs font-black"
           >
             {t.cancel}
           </button>
@@ -395,7 +398,7 @@ export function TradeBuilderModal({
             type="button"
             disabled={tradesRemaining <= 0}
             onClick={handleSubmit}
-            className="gold-cta flex-1 flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs sm:text-sm font-extrabold disabled:opacity-45 transition"
+            className="arcade-btn arcade-btn-gold flex-1 flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs sm:text-sm font-black disabled:opacity-45"
           >
             <Handshake className="h-4 w-4" />
             <span>{t.tradeSendBtn}</span>
@@ -448,7 +451,7 @@ export function IncomingTradeModal({
   const renderSummaryList = (cash: number, propIds: number[]) => (
     <div className="space-y-1">
       {cash > 0 && (
-        <div className="font-mono text-xs font-extrabold text-emerald-300">
+        <div className="font-mono text-xs font-black text-emerald-700">
           💵 {formatMoney(cash)}
         </div>
       )}
@@ -458,62 +461,64 @@ export function IncomingTradeModal({
         const prop = properties[idx];
         const hex = tile.colorGroup ? getGroupMeta(tile.colorGroup, language).hex : '#94a3b8';
         return (
-          <div key={idx} className="flex items-center gap-1.5 text-[11px] font-bold text-white">
-            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />
+          <div key={idx} className="flex items-center gap-1.5 text-[11px] font-black text-[#3b2109]">
+            <span className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0" style={{ backgroundColor: hex }} />
             <span className="truncate">{tileCopy.name}</span>
             {prop && prop.level > 0 && (
-              <span className="text-[9.5px] font-mono text-amber-200">Lv.{prop.level}</span>
+              <span className="text-[9.5px] font-mono text-amber-800">Lv.{prop.level}</span>
             )}
           </div>
         );
       })}
       {cash === 0 && propIds.length === 0 && (
-        <div className="text-[11px] text-slate-400">—</div>
+        <div className="text-[11px] font-bold text-[#8a5b2c]">—</div>
       )}
     </div>
   );
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t.tradeIncomingTitle}
     >
-      <div className="glass-panel-strong w-full max-w-[380px] rounded-3xl p-5 border border-amber-300/45 shadow-2xl">
+      <div className="arcade-modal w-full max-w-[385px] rounded-[28px] p-5">
         <div className="flex items-center justify-between gap-2 mb-1">
           <div className="flex items-center gap-2">
-            <Handshake className="h-5 w-5 text-amber-300" />
-            <h2 className="text-base font-extrabold text-white">{t.tradeIncomingTitle}</h2>
+            <Handshake className="h-5 w-5 text-amber-700" />
+            <h2 className="text-base font-black text-[#3b2109]">{t.tradeIncomingTitle}</h2>
           </div>
-          <span className="rounded-full bg-amber-400/20 border border-amber-300/50 px-2.5 py-0.5 font-mono text-xs font-extrabold text-amber-200 tabular-nums">
+          <span className="rounded-full bg-amber-200 border-2 border-amber-500 px-2.5 py-0.5 font-mono text-xs font-black text-amber-900 tabular-nums">
             {secondsLeft}s
           </span>
         </div>
 
-        <p className="text-xs text-slate-300 mb-2.5">
+        <p className="text-xs font-bold text-[#6a3f15] mb-2.5">
           {t.tradeIncomingDesc(sender.name, target.name)}
         </p>
 
         {/* Countdown bar */}
-        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden mb-3">
+        <div className="h-2 w-full rounded-full bg-amber-200 overflow-hidden mb-3 border border-amber-400">
           <div
-            className="h-full bg-gradient-to-r from-amber-300 to-rose-400 transition-all duration-200"
+            className="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 rounded-2xl bg-black/25 border border-white/10 p-3 mb-4">
+        <div className="arcade-card grid grid-cols-[1fr_auto_1fr] items-start gap-2 rounded-2xl p-3 mb-4">
           <div className="min-w-0">
-            <div className="text-[10px] font-bold text-slate-400 mb-1.5 truncate">
-              {sender.avatar} {sender.name}
+            <div className="flex items-center gap-1 text-[10px] font-black text-[#6a3f15] mb-1.5 truncate">
+              <CharacterToken3D avatar={sender.avatar} size="xs" portraitOnly />
+              <span className="truncate">{sender.name}</span>
             </div>
             {renderSummaryList(offer.offerCash, offer.offerPropertyIds)}
           </div>
-          <ArrowLeftRight className="h-4 w-4 text-amber-300 mt-5 shrink-0" />
+          <ArrowLeftRight className="h-4 w-4 text-amber-700 mt-5 shrink-0" />
           <div className="min-w-0">
-            <div className="text-[10px] font-bold text-slate-400 mb-1.5 truncate">
-              {target.avatar} {target.name}
+            <div className="flex items-center gap-1 text-[10px] font-black text-[#6a3f15] mb-1.5 truncate">
+              <CharacterToken3D avatar={target.avatar} size="xs" portraitOnly />
+              <span className="truncate">{target.name}</span>
             </div>
             {renderSummaryList(offer.requestCash, offer.requestPropertyIds)}
           </div>
@@ -523,14 +528,14 @@ export function IncomingTradeModal({
           <button
             type="button"
             onClick={onReject}
-            className="rounded-full border border-rose-400/45 bg-rose-500/20 hover:bg-rose-500/35 py-2.5 text-xs font-extrabold text-rose-100 active:scale-95 transition"
+            className="arcade-btn arcade-btn-coral rounded-full py-2.5 text-xs font-black"
           >
             {t.tradeRejectBtn}
           </button>
           <button
             type="button"
             onClick={onAccept}
-            className="rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-300 text-slate-950 py-2.5 text-xs font-extrabold shadow-lg hover:brightness-105 active:scale-95 transition"
+            className="arcade-btn arcade-btn-emerald rounded-full py-2.5 text-xs font-black"
           >
             {t.tradeAcceptBtn}
           </button>
