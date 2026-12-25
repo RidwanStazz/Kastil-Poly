@@ -5,6 +5,7 @@ import {
   Download,
   Globe,
   HelpCircle,
+  Palette,
   Share,
   Trophy,
   User,
@@ -18,11 +19,13 @@ import { ChaosDeckMode } from '../data/chaosCards';
 import { useAuth } from '../context/AuthContext';
 import { useBackCloser } from '../context/BackHandlerContext';
 import { useLanguage } from '../context/LanguageContext';
+import { BOARD_THEMES, useTheme } from '../context/ThemeContext';
 import { usePWAInstall } from '../utils/pwaInstall';
 import { AboutMarkOneModal, MatchSetupModal, RulesChaosModal } from './MenuModals';
 import { RankBadge } from './RankBadge';
 import { AuthModal } from './AuthModal';
 import { ProfileLeaderboardModal } from './ProfileLeaderboardModal';
+import { ThemePickerModal } from './ThemePickerModal';
 
 interface StartScreenProps {
   playerCount: number;
@@ -41,6 +44,7 @@ interface StartScreenProps {
   onToggleMute: () => void;
   onStartMatch: (mode: 'bot' | 'local') => void;
   onOpenOnlineLobby: () => void;
+  onNotify?: (msg: string) => void;
   onlineOpening?: boolean;
 }
 
@@ -61,15 +65,18 @@ export function StartScreen({
   onToggleMute,
   onStartMatch,
   onOpenOnlineLobby,
+  onNotify,
   onlineOpening = false,
 }: StartScreenProps) {
   const { language, setLanguage, t } = useLanguage();
   const { user, connectionMode } = useAuth();
+  const { theme } = useTheme();
   const [setupMode, setSetupMode] = useState<'bot' | 'local' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const { canInstall, triggerInstall } = usePWAInstall();
 
@@ -78,6 +85,7 @@ export function StartScreen({
   useBackCloser(aboutOpen, () => setAboutOpen(false), 'menu-about-modal');
   useBackCloser(profileOpen, () => setProfileOpen(false), 'menu-profile-modal');
   useBackCloser(authOpen, () => setAuthOpen(false), 'menu-auth-modal');
+  useBackCloser(themeOpen, () => setThemeOpen(false), 'menu-theme-modal');
   useBackCloser(iosInstallOpen, () => setIosInstallOpen(false), 'menu-ios-install-modal');
 
   const handleInstallClick = async () => {
@@ -91,16 +99,22 @@ export function StartScreen({
     PLAYER_AVATARS.find((a) => a.id === user?.avatar_id)?.emoji ?? '👑';
 
   return (
-    <div className="relative h-[100dvh] w-full flex flex-col justify-between bg-gradient-to-br from-[#1a2234] via-[#111827] to-[#0b101d] px-4 sm:px-6 safe-top safe-bottom overflow-hidden">
+    <div
+      className={`relative h-[100dvh] w-full flex flex-col justify-between ${theme.arenaBgClass} px-3.5 sm:px-6 safe-top safe-bottom overflow-hidden`}
+    >
       {/* Ambient glows */}
-      <div className="pointer-events-none absolute -top-28 -left-24 h-72 w-72 rounded-full bg-sky-500/14 blur-3xl" />
-      <div className="pointer-events-none absolute top-1/3 -right-28 h-80 w-80 rounded-full bg-amber-400/12 blur-3xl" />
+      <div
+        className={`pointer-events-none absolute -top-28 -left-24 h-72 w-72 rounded-full ${theme.ambientGlowTop} blur-3xl`}
+      />
+      <div
+        className={`pointer-events-none absolute top-1/3 -right-28 h-80 w-80 rounded-full ${theme.ambientGlowBottom} blur-3xl`}
+      />
       <div className="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-indigo-500/14 blur-3xl" />
 
       {/* Top Bar */}
-      <header className="relative z-10 flex items-center justify-between gap-2 pt-1.5 sm:pt-3 max-w-2xl w-full mx-auto shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300/25 via-amber-500/15 to-slate-800/40 border border-amber-300/40 shadow-[0_6px_18px_rgba(245,196,81,0.22)]">
+      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 sm:pt-3 max-w-2xl w-full mx-auto shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300/25 via-amber-500/15 to-slate-800/40 border border-amber-300/40 shadow-[0_6px_18px_rgba(245,196,81,0.22)]">
             <svg viewBox="0 0 48 48" className="h-6 w-6" fill="none" aria-hidden="true">
               <path
                 d="M10 38V22l6 4 8-12 8 12 6-4v16H10Z"
@@ -121,22 +135,22 @@ export function StartScreen({
             </svg>
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-none truncate">
+            <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-white leading-none truncate">
               Kastil Poly
             </h1>
-            <div className="mt-0.5 text-[9.5px] font-bold tracking-[0.14em] text-amber-200/85 uppercase leading-none">
+            <div className="mt-0.5 text-[8.5px] sm:text-[9.5px] font-bold tracking-[0.14em] text-amber-200/85 uppercase leading-none truncate">
               {t.brandSub}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* Mini Profile Chip */}
           <button
             type="button"
             onClick={() => (user ? setProfileOpen(true) : setAuthOpen(true))}
             aria-label={user ? user.display_name : t.menuProfileGuestCta}
-            className="glass-panel flex items-center gap-1.5 rounded-full pl-1 pr-2 py-0.5 text-[11px] font-bold text-white hover:bg-white/15 active:scale-95 transition max-w-[110px] sm:max-w-[140px]"
+            className="glass-panel flex items-center gap-1 sm:gap-1.5 rounded-full pl-1 pr-1.5 sm:pr-2 py-0.5 text-[11px] font-bold text-white hover:bg-white/15 active:scale-95 transition max-w-[100px] sm:max-w-[140px]"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/45 text-xs leading-none">
               {user ? userAvatarEmoji : <User className="h-3.5 w-3.5 text-amber-200" />}
@@ -152,11 +166,25 @@ export function StartScreen({
             />
           </button>
 
-          <div className="glass-panel flex items-center rounded-full p-0.5 text-[11px] font-bold">
+          {/* Theme Picker Button */}
+          <button
+            type="button"
+            data-testid="menu-theme-btn"
+            onClick={() => setThemeOpen(true)}
+            aria-label={t.themeBtn}
+            title={t.themeBtn}
+            className="glass-panel flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-bold text-amber-100 hover:bg-white/15 active:scale-95 transition shrink-0"
+          >
+            <Palette className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <span className="hidden sm:inline leading-none">{theme.emoji}</span>
+            <span className="hidden md:inline">{t.themeBtn}</span>
+          </button>
+
+          <div className="glass-panel flex items-center rounded-full p-0.5 text-[10.5px] sm:text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setLanguage('id')}
-              className={`px-2 py-0.5 rounded-full transition ${
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
                 language === 'id' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -165,7 +193,7 @@ export function StartScreen({
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-2 py-0.5 rounded-full transition ${
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
                 language === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -421,11 +449,21 @@ export function StartScreen({
           onToggleBot={onToggleBot}
           onChangeMaxRounds={onChangeMaxRounds}
           onChangeChaosMode={onChangeChaosMode}
+          onOpenThemePicker={() => setThemeOpen(true)}
           onClose={() => setSetupMode(null)}
           onStart={() => {
             const chosen = setupMode;
             setSetupMode(null);
             onStartMatch(chosen);
+          }}
+        />
+      )}
+      {themeOpen && (
+        <ThemePickerModal
+          onClose={() => setThemeOpen(false)}
+          onSelectTheme={(id) => {
+            const def = BOARD_THEMES[id];
+            onNotify?.(t.themeSwitchToast(language === 'id' ? def.nameId : def.nameEn));
           }}
         />
       )}

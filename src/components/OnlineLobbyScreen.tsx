@@ -8,6 +8,7 @@ import {
   Globe,
   Lock,
   MessageCircle,
+  Palette,
   Pause,
   Play,
   Plus,
@@ -21,7 +22,9 @@ import { PLAYER_AVATARS, PLAYER_PRESETS } from '../data/boardData';
 import { ChaosDeckMode } from '../data/chaosCards';
 import { QUICK_CHATS, sanitizeChatMessage, SOCIAL_CONSTANTS } from '../data/socialData';
 import { useAuth } from '../context/AuthContext';
+import { useBackCloser } from '../context/BackHandlerContext';
 import { useLanguage } from '../context/LanguageContext';
+import { BOARD_THEMES, useTheme } from '../context/ThemeContext';
 import {
   buildOnlineInviteUrl,
   isValidRoomCode,
@@ -34,6 +37,7 @@ import {
 import { formatTimeHHMM, formatVoiceDuration } from '../utils/voiceRecorder';
 import { RankBadge } from './RankBadge';
 import { VoicePTTButton } from './VoicePTTButton';
+import { ThemePickerModal } from './ThemePickerModal';
 
 interface OnlineLobbyScreenProps {
   room: OnlineRoom | null;
@@ -91,6 +95,10 @@ export function OnlineLobbyScreen({
 }: OnlineLobbyScreenProps) {
   const { language, t } = useLanguage();
   const { user, connectionMode } = useAuth();
+  const { theme } = useTheme();
+  const [themeOpen, setThemeOpen] = useState(false);
+
+  useBackCloser(themeOpen, () => setThemeOpen(false), 'lobby-theme-modal');
 
   // Host Create Form State
   const [maxPlayers, setMaxPlayers] = useState(4);
@@ -170,9 +178,15 @@ export function OnlineLobbyScreen({
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex flex-col bg-gradient-to-br from-[#1a2234] via-[#111827] to-[#0b101d] px-3 sm:px-6 safe-top safe-bottom overflow-y-auto thin-scroll">
-      <div className="pointer-events-none fixed -top-28 -left-24 h-72 w-72 rounded-full bg-sky-500/14 blur-3xl" />
-      <div className="pointer-events-none fixed top-1/3 -right-28 h-80 w-80 rounded-full bg-amber-400/12 blur-3xl" />
+    <div
+      className={`relative min-h-[100dvh] w-full flex flex-col ${theme.arenaBgClass} px-3 sm:px-6 safe-top safe-bottom overflow-y-auto thin-scroll`}
+    >
+      <div
+        className={`pointer-events-none fixed -top-28 -left-24 h-72 w-72 rounded-full ${theme.ambientGlowTop} blur-3xl`}
+      />
+      <div
+        className={`pointer-events-none fixed top-1/3 -right-28 h-80 w-80 rounded-full ${theme.ambientGlowBottom} blur-3xl`}
+      />
 
       {/* Header */}
       <header className="relative z-10 flex items-center justify-between gap-2 py-3 max-w-4xl w-full mx-auto shrink-0">
@@ -200,17 +214,32 @@ export function OnlineLobbyScreen({
           </div>
         </div>
 
-        {user && (
-          <div className="glass-panel flex items-center gap-2 rounded-full pl-1.5 pr-2.5 py-1 max-w-[210px]">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/45 text-xs">
-              {userAvatarEmoji}
-            </span>
-            <span className="truncate text-xs font-bold text-white hidden xs:inline">
-              {user.display_name}
-            </span>
-            <RankBadge points={user.points} size="xs" />
-          </div>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="lobby-theme-btn"
+            onClick={() => setThemeOpen(true)}
+            aria-label={t.themeBtn}
+            title={t.themeBtn}
+            className="glass-panel flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-bold text-amber-100 hover:bg-white/15 active:scale-95 transition shrink-0"
+          >
+            <Palette className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <span className="hidden sm:inline leading-none">{theme.emoji}</span>
+            <span className="hidden md:inline">{t.themeBtn}</span>
+          </button>
+
+          {user && (
+            <div className="glass-panel flex items-center gap-2 rounded-full pl-1.5 pr-2.5 py-1 max-w-[210px]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/45 text-xs">
+                {userAvatarEmoji}
+              </span>
+              <span className="truncate text-xs font-bold text-white hidden xs:inline">
+                {user.display_name}
+              </span>
+              <RankBadge points={user.points} size="xs" />
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Banners */}
@@ -789,6 +818,15 @@ export function OnlineLobbyScreen({
           </div>
         )}
       </main>
+      {themeOpen && (
+        <ThemePickerModal
+          onClose={() => setThemeOpen(false)}
+          onSelectTheme={(id) => {
+            const def = BOARD_THEMES[id];
+            onNotify(t.themeSwitchToast(language === 'id' ? def.nameId : def.nameEn));
+          }}
+        />
+      )}
     </div>
   );
 }

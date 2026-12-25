@@ -1,12 +1,8 @@
 import React, { useEffect } from 'react';
 import { Bomb, Crown, Flag, Lock, Percent, Plane, Shield, Sparkles, X, Zap } from 'lucide-react';
-import {
-  BOARD_TILES,
-  BUILDING_LEVEL_LABELS,
-  COLOR_GROUPS,
-  formatMoney,
-} from '../data/boardData';
+import { BOARD_TILES, formatMoney } from '../data/boardData';
 import { GlobalEventId, useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   calculateRent,
   getEffectivePurchasePrice,
@@ -38,6 +34,7 @@ export function TileDetailPopover({
   onClose,
 }: TileDetailPopoverProps) {
   const { language, t } = useLanguage();
+  const { getTileName, getGroupMeta, getBuildingLabel } = useTheme();
   const tile = BOARD_TILES[tileIndex];
 
   useEffect(() => {
@@ -50,10 +47,11 @@ export function TileDetailPopover({
 
   if (!tile) return null;
 
+  const tileCopy = getTileName(tile.index, language);
   const isProperty = tile.type === 'property';
   const prop = isProperty ? properties[tile.index] : undefined;
   const owner = prop && prop.ownerId !== null ? players[prop.ownerId] : undefined;
-  const colorMeta = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup] : undefined;
+  const colorMeta = tile.colorGroup ? getGroupMeta(tile.colorGroup, language) : undefined;
   const isFestival = festivalTileIndex === tile.index;
   const hasMonopoly =
     owner && tile.colorGroup ? playerOwnsColorGroup(owner.id, tile.colorGroup, properties) : false;
@@ -68,17 +66,17 @@ export function TileDetailPopover({
   const getSpecialInfo = () => {
     switch (tile.type) {
       case 'start':
-        return { title: t.tileSpecialStart, desc: t.tileDescStart, icon: Flag, color: 'text-emerald-300' };
+        return { title: tileCopy.name, desc: t.tileDescStart, icon: Flag, color: 'text-emerald-300' };
       case 'jail':
-        return { title: t.tileSpecialJail, desc: t.tileDescJail, icon: Lock, color: 'text-slate-200' };
+        return { title: tileCopy.name, desc: t.tileDescJail, icon: Lock, color: 'text-slate-200' };
       case 'festival':
-        return { title: t.tileSpecialFestival, desc: t.tileDescFestival, icon: Sparkles, color: 'text-amber-300' };
+        return { title: tileCopy.name, desc: t.tileDescFestival, icon: Sparkles, color: 'text-amber-300' };
       case 'flight':
-        return { title: t.tileSpecialFlight, desc: t.tileDescFlight, icon: Plane, color: 'text-sky-300' };
+        return { title: tileCopy.name, desc: t.tileDescFlight, icon: Plane, color: 'text-sky-300' };
       case 'chaos':
-        return { title: t.tileSpecialChaos, desc: t.tileDescChaos, icon: Zap, color: 'text-fuchsia-300' };
+        return { title: tileCopy.name, desc: t.tileDescChaos, icon: Zap, color: 'text-fuchsia-300' };
       case 'tax':
-        return { title: t.tileSpecialTax, desc: t.tileDescTax, icon: Percent, color: 'text-rose-300' };
+        return { title: tileCopy.name, desc: t.tileDescTax, icon: Percent, color: 'text-rose-300' };
       default:
         return null;
     }
@@ -92,7 +90,7 @@ export function TileDetailPopover({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={tile.name}
+      aria-label={tileCopy.name}
     >
       <div
         className="glass-panel-strong relative w-full max-w-[350px] rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
@@ -109,11 +107,11 @@ export function TileDetailPopover({
             <div>
               {isProperty && colorMeta && (
                 <p className="text-[11px] font-semibold tracking-wide" style={{ color: colorMeta.hex }}>
-                  {language === 'id' ? colorMeta.labelId : colorMeta.labelEn}
+                  {colorMeta.label}
                 </p>
               )}
               <h2 className="text-xl font-extrabold text-white tracking-tight">
-                {special ? special.title : tile.name}
+                {special ? special.title : tileCopy.name}
               </h2>
             </div>
             <button
@@ -215,7 +213,7 @@ export function TileDetailPopover({
                 <div className="divide-y divide-white/[0.07] rounded-2xl border border-white/10 bg-black/25 overflow-hidden">
                   {([0, 1, 2, 3, 4] as const).map((lv) => {
                     const isCurrent = owner !== undefined && prop.level === lv;
-                    const label = BUILDING_LEVEL_LABELS[lv];
+                    const label = getBuildingLabel(lv, language);
                     const upCost = lv > 0 ? tile.upgradeCosts![lv - 1] : null;
                     const baseRent = tile.rents![lv];
                     return (
@@ -233,7 +231,7 @@ export function TileDetailPopover({
                               label.short
                             )}
                           </span>
-                          <span>{language === 'id' ? label.id : label.en}</span>
+                          <span>{label.label}</span>
                           {upCost !== null && (
                             <span className="text-[10px] font-mono text-slate-500">
                               (+{formatMoney(upCost)})

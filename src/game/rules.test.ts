@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARD_TILES, COLOR_GROUPS, GAME_CONSTANTS } from '../data/boardData';
+import {
+  BOARD_THEME_ORDER,
+  BOARD_THEMES,
+  getThemedBuildingLabel,
+  getThemedColorGroup,
+  getThemedTileCopy,
+  isValidThemeId,
+} from '../data/boardThemes';
 import { CHAOS_CARDS, createShuffledDeck, drawChaosCard } from '../data/chaosCards';
 import {
   calculateChaosAmount,
@@ -820,7 +828,7 @@ test('PWA manifest, service worker /api/ bypass, and PNG icons are configured', 
   );
 
   const swCode = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v2'"));
+  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v3'"));
   assert.ok(swCode.includes("'/api/'"));
 
   const png192 = fs.readFileSync(path.join(root, 'public/icon-192.png'));
@@ -885,4 +893,54 @@ test('iOS PTT constants and lightweight Mono WAV encoder stay within payload lim
   const view8 = new DataView(wav8);
   assert.equal(wav8.byteLength, 44 + samples.length);
   assert.equal(view8.getUint16(34, true), 8);
+});
+
+test('All 4 board themes define complete localized tiles, color groups, and buildings with invariant indices', () => {
+  assert.deepEqual(BOARD_THEME_ORDER, ['world_tour', 'fantasy', 'futuristic', 'western']);
+  assert.equal(isValidThemeId('fantasy'), true);
+  assert.equal(isValidThemeId('unknown'), false);
+  assert.equal(isValidThemeId(null), false);
+
+  const groupIds = Object.keys(COLOR_GROUPS) as Array<keyof typeof COLOR_GROUPS>;
+
+  for (const themeId of BOARD_THEME_ORDER) {
+    const theme = BOARD_THEMES[themeId];
+    assert.ok(theme.nameId.length > 0 && theme.nameEn.length > 0);
+    assert.ok(theme.feltBackground.length > 0);
+    assert.ok(theme.boardEdgeBg.length > 0);
+
+    for (const tile of BOARD_TILES) {
+      const idCopy = getThemedTileCopy(themeId, tile.index, 'id');
+      const enCopy = getThemedTileCopy(themeId, tile.index, 'en');
+      assert.ok(idCopy.name.trim().length > 0, `${themeId} tile ${tile.index} id name`);
+      assert.ok(idCopy.shortName.trim().length > 0, `${themeId} tile ${tile.index} id short`);
+      assert.ok(enCopy.name.trim().length > 0, `${themeId} tile ${tile.index} en name`);
+      assert.ok(enCopy.shortName.trim().length > 0, `${themeId} tile ${tile.index} en short`);
+    }
+
+    for (const gid of groupIds) {
+      const gIdMeta = getThemedColorGroup(themeId, gid, 'id');
+      const gEnMeta = getThemedColorGroup(themeId, gid, 'en');
+      assert.match(gIdMeta.hex, /^#[0-9a-fA-F]{6}$/);
+      assert.ok(gIdMeta.label.trim().length > 0);
+      assert.ok(gEnMeta.label.trim().length > 0);
+    }
+
+    for (const lv of [0, 1, 2, 3, 4] as const) {
+      const bId = getThemedBuildingLabel(themeId, lv, 'id');
+      const bEn = getThemedBuildingLabel(themeId, lv, 'en');
+      assert.ok(bId.label.trim().length > 0 && bId.short.trim().length > 0);
+      assert.ok(bEn.label.trim().length > 0 && bEn.short.trim().length > 0);
+    }
+  }
+
+  // Distinct thematic identity on tile 1 (Bangkok vs Village vs Capsule vs Trading Post)
+  assert.notEqual(
+    getThemedTileCopy('world_tour', 1, 'en').name,
+    getThemedTileCopy('fantasy', 1, 'en').name
+  );
+  assert.notEqual(
+    getThemedTileCopy('futuristic', 1, 'en').name,
+    getThemedTileCopy('western', 1, 'en').name
+  );
 });

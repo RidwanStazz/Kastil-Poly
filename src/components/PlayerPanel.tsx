@@ -2,6 +2,7 @@ import React from 'react';
 import { Bot, Flame, Lock, Shield, VolumeX } from 'lucide-react';
 import { COLOR_GROUP_ORDER, COLOR_GROUPS, formatSignedMoney } from '../data/boardData';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   getOwnedPropertyIndices,
   isPlayerNearWin,
@@ -44,7 +45,8 @@ export function PlayerPanel({
   speakingPlayerId,
   onPlayerClick,
 }: PlayerPanelProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const { getGroupMeta } = useTheme();
 
   if (variant === 'mobile') {
     const activeBubbles = players
@@ -311,6 +313,7 @@ export function PlayerPanel({
               <div className="mt-3 flex items-center justify-between gap-1.5 pt-2.5 border-t border-white/[0.08]">
                 {COLOR_GROUP_ORDER.map((groupId) => {
                   const group = COLOR_GROUPS[groupId];
+                  const themedGroup = getGroupMeta(groupId, language);
                   const ownedInGroup = group.tileIndices.filter(
                     (idx) => properties[idx]?.ownerId === player.id
                   ).length;
@@ -322,7 +325,7 @@ export function PlayerPanel({
                       className={`flex items-center gap-[2px] rounded-md px-1 py-0.5 ${
                         fullSet ? 'bg-white/12 ring-1 ring-white/25' : ''
                       }`}
-                      title={`${group.labelId}: ${ownedInGroup}/3`}
+                      title={`${themedGroup.label}: ${ownedInGroup}/3`}
                     >
                       {group.tileIndices.map((idx) => {
                         const owns = properties[idx]?.ownerId === player.id;
@@ -331,8 +334,8 @@ export function PlayerPanel({
                             key={idx}
                             className="h-2 w-2 rounded-full transition-colors"
                             style={{
-                              backgroundColor: owns ? group.hex : 'rgba(255,255,255,0.14)',
-                              boxShadow: owns && fullSet ? `0 0 6px ${group.hex}` : undefined,
+                              backgroundColor: owns ? themedGroup.hex : 'rgba(255,255,255,0.14)',
+                              boxShadow: owns && fullSet ? `0 0 6px ${themedGroup.hex}` : undefined,
                             }}
                           />
                         );

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, Check, Handshake, Lock, Minus, Plus, X } from 'lucide-react';
-import { BOARD_TILES, COLOR_GROUPS, formatMoney } from '../data/boardData';
+import { BOARD_TILES, formatMoney } from '../data/boardData';
 import { TRADE_CONSTANTS, TradeOffer } from '../data/socialData';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import { PlayerState, PropertyState } from '../game/rules';
 import {
   calculateTradeSideValue,
@@ -32,7 +33,8 @@ export function TradeBuilderModal({
   onSendOffer,
   onClose,
 }: TradeBuilderModalProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const { getTileName, getGroupMeta } = useTheme();
   const [offerCash, setOfferCash] = useState(0);
   const [requestCash, setRequestCash] = useState(0);
   const [offerProps, setOfferProps] = useState<number[]>([]);
@@ -208,8 +210,9 @@ export function TradeBuilderModal({
 
         {tradeable.map((tileIdx) => {
           const tile = BOARD_TILES[tileIdx];
+          const tileCopy = getTileName(tileIdx, language);
           const prop = properties[tileIdx];
-          const groupHex = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup].hex : '#94a3b8';
+          const groupHex = tile.colorGroup ? getGroupMeta(tile.colorGroup, language).hex : '#94a3b8';
           const selected = selectedIds.includes(tileIdx);
           const value = getPropertyInvestedValue(tileIdx, prop?.level ?? 0);
 
@@ -229,7 +232,7 @@ export function TradeBuilderModal({
                   className="h-2.5 w-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: groupHex }}
                 />
-                <span className="truncate text-[11px] font-bold">{tile.name}</span>
+                <span className="truncate text-[11px] font-bold">{tileCopy.name}</span>
                 {prop && prop.level > 0 && (
                   <span className="text-[9px] font-mono text-amber-200 shrink-0">
                     Lv.{prop.level}
@@ -246,7 +249,8 @@ export function TradeBuilderModal({
 
         {locked.map((tileIdx) => {
           const tile = BOARD_TILES[tileIdx];
-          const groupHex = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup].hex : '#94a3b8';
+          const tileCopy = getTileName(tileIdx, language);
+          const groupHex = tile.colorGroup ? getGroupMeta(tile.colorGroup, language).hex : '#94a3b8';
           return (
             <div
               key={tileIdx}
@@ -259,7 +263,7 @@ export function TradeBuilderModal({
                   style={{ backgroundColor: groupHex }}
                 />
                 <span className="truncate text-[11px] font-semibold text-slate-300">
-                  {tile.name}
+                  {tileCopy.name}
                 </span>
               </div>
               <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-200 shrink-0">
@@ -419,7 +423,8 @@ export function IncomingTradeModal({
   onAccept,
   onReject,
 }: IncomingTradeModalProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const { getTileName, getGroupMeta } = useTheme();
   const [secondsLeft, setSecondsLeft] = useState(() =>
     Math.max(0, Math.ceil((offer.expiresAt - Date.now()) / 1000))
   );
@@ -449,12 +454,13 @@ export function IncomingTradeModal({
       )}
       {propIds.map((idx) => {
         const tile = BOARD_TILES[idx];
+        const tileCopy = getTileName(idx, language);
         const prop = properties[idx];
-        const hex = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup].hex : '#94a3b8';
+        const hex = tile.colorGroup ? getGroupMeta(tile.colorGroup, language).hex : '#94a3b8';
         return (
           <div key={idx} className="flex items-center gap-1.5 text-[11px] font-bold text-white">
             <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />
-            <span className="truncate">{tile.name}</span>
+            <span className="truncate">{tileCopy.name}</span>
             {prop && prop.level > 0 && (
               <span className="text-[9.5px] font-mono text-amber-200">Lv.{prop.level}</span>
             )}

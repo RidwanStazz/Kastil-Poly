@@ -4,6 +4,7 @@ import {
   Crown,
   Dices,
   Flame,
+  Palette,
   Shield,
   Sparkles,
   User,
@@ -15,6 +16,7 @@ import { PLAYER_AVATARS, PLAYER_PRESETS } from '../data/boardData';
 import { CHAOS_CARDS, ChaosDeckMode } from '../data/chaosCards';
 import { useBackCloser } from '../context/BackHandlerContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 
 export interface AboutMarkOneModalProps {
   onClose: () => void;
@@ -320,6 +322,7 @@ export interface MatchSetupModalProps {
   onToggleBot: (index: number) => void;
   onChangeMaxRounds: (rounds: number) => void;
   onChangeChaosMode: (mode: ChaosDeckMode) => void;
+  onOpenThemePicker?: () => void;
   onClose: () => void;
   onStart: () => void;
 }
@@ -338,10 +341,12 @@ export function MatchSetupModal({
   onToggleBot,
   onChangeMaxRounds,
   onChangeChaosMode,
+  onOpenThemePicker,
   onClose,
   onStart,
 }: MatchSetupModalProps) {
   const { language, t } = useLanguage();
+  const { theme } = useTheme();
 
   return (
     <div
@@ -523,6 +528,41 @@ export function MatchSetupModal({
               ))}
             </div>
           </div>
+
+          {/* World Theme Selector Row */}
+          {onOpenThemePicker && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+                <Palette className="h-3.5 w-3.5 text-amber-300" />
+                <span>{t.setupThemeLabel}</span>
+              </div>
+              <button
+                type="button"
+                data-testid="setup-theme-btn"
+                onClick={onOpenThemePicker}
+                className="w-full flex items-center justify-between gap-2 rounded-xl bg-white/[0.06] border border-white/12 px-3 py-2 text-left hover:bg-white/[0.11] active:scale-[0.99] transition"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-base leading-none shrink-0">{theme.emoji}</span>
+                  <span className="text-xs font-extrabold text-white truncate">
+                    {language === 'id' ? theme.nameId : theme.nameEn}
+                  </span>
+                  <span className="flex items-center gap-1 shrink-0">
+                    {theme.previewSwatches.map((hex) => (
+                      <span
+                        key={hex}
+                        className="h-2 w-2 rounded-full border border-white/70"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </span>
+                </div>
+                <span className="rounded-lg bg-amber-400/20 border border-amber-300/45 px-2 py-0.5 text-[10px] font-extrabold text-amber-100 shrink-0">
+                  {t.themeBtn}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Start CTA */}

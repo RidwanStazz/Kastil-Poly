@@ -409,6 +409,107 @@
   animation: eqBar 0.75s ease-in-out infinite;
 }
 
+/* Living Board Theme Atmospheres & 3D Building Pop */
+@keyframes atmosphereSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes atmosphereDrift {
+  0% { transform: translate3d(-20%, 0, 0); opacity: 0.25; }
+  50% { opacity: 0.75; }
+  100% { transform: translate3d(260%, 0, 0); opacity: 0.2; }
+}
+
+@keyframes atmosphereFlight {
+  0% { transform: translate3d(-20%, 30px, 0) rotate(-10deg); opacity: 0; }
+  15% { opacity: 0.75; }
+  85% { opacity: 0.75; }
+  100% { transform: translate3d(380%, -48px, 0) rotate(-10deg); opacity: 0; }
+}
+
+@keyframes atmosphereFloatUp {
+  0% { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0; }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.75; }
+  100% { transform: translate3d(12px, -110px, 0) scale(1.1); opacity: 0; }
+}
+
+@keyframes atmospherePulse {
+  0%, 100% { opacity: 0.18; transform: scale(0.98); }
+  50% { opacity: 0.34; transform: scale(1.03); }
+}
+
+@keyframes atmosphereDataStream {
+  0% { transform: translate3d(-120%, 0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.85; }
+  100% { transform: translate3d(420%, 0, 0); opacity: 0; }
+}
+
+@keyframes buildingPop {
+  0% { transform: translateY(6px) scale(0.62); opacity: 0.4; }
+  62% { transform: translateY(-2px) scale(1.14); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes landmarkCrownFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes festivalSpot {
+  0%, 100% { opacity: 0.35; transform: scale(0.95); }
+  50% { opacity: 0.85; transform: scale(1.06); }
+}
+
+.atmosphere-spin {
+  animation: atmosphereSpin 48s linear infinite;
+  will-change: transform;
+}
+
+.atmosphere-drift {
+  animation: atmosphereDrift 16s linear infinite;
+  will-change: transform, opacity;
+}
+
+.atmosphere-flight {
+  animation: atmosphereFlight 12s linear infinite;
+  will-change: transform, opacity;
+}
+
+.atmosphere-float-up {
+  animation: atmosphereFloatUp 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.atmosphere-pulse {
+  animation: atmospherePulse 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.atmosphere-data-stream {
+  animation: atmosphereDataStream 4.8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.atmosphere-paused *,
+.atmosphere-paused {
+  animation-play-state: paused !important;
+}
+
+.animate-building-pop {
+  animation: buildingPop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-landmark-crown {
+  animation: landmarkCrownFloat 2.4s ease-in-out infinite;
+}
+
+.animate-festival-spot {
+  animation: festivalSpot 1.9s ease-in-out infinite;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .dice-cube,
@@ -427,7 +528,16 @@
   .animate-avatar-hit,
   .animate-drawer-up,
   .animate-speaking-ring,
-  .animate-eq-bar {
+  .animate-eq-bar,
+  .atmosphere-spin,
+  .atmosphere-drift,
+  .atmosphere-flight,
+  .atmosphere-float-up,
+  .atmosphere-pulse,
+  .atmosphere-data-stream,
+  .animate-building-pop,
+  .animate-landmark-crown,
+  .animate-festival-spot {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

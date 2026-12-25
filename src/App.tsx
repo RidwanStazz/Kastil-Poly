@@ -5,6 +5,7 @@ import {
   Dices,
   Handshake,
   MessageCircle,
+  Palette,
   Pause,
   Play,
   ScrollText,
@@ -17,8 +18,6 @@ import {
 } from 'lucide-react';
 import {
   BOARD_TILES,
-  BUILDING_LEVEL_LABELS,
-  COLOR_GROUPS,
   formatMoney,
   GAME_CONSTANTS,
   PLAYER_AVATARS,
@@ -34,6 +33,7 @@ import {
 import { GlobalEventId, LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { BackHandlerProvider, useBackCloser, useBackHandler } from './context/BackHandlerContext';
+import { BOARD_THEMES, ThemeProvider, useTheme } from './context/ThemeContext';
 import { calculateMatchPointDelta } from './utils/rankTier';
 import { soundEngine } from './utils/sound';
 import {
@@ -90,6 +90,7 @@ import { Dice3D } from './components/Dice3D';
 import { StartScreen } from './components/StartScreen';
 import { shouldShowSplash, SplashIntro } from './components/SplashIntro';
 import { TileDetailPopover } from './components/TileDetailPopover';
+import { ThemePickerModal } from './components/ThemePickerModal';
 import {
   canPerformSocialAction,
   ChatMessage,
@@ -163,6 +164,14 @@ function sleep(ms: number): Promise<void> {
 function GameShell() {
   const { language, setLanguage, t } = useLanguage();
   const {
+    theme,
+    boardViewMode,
+    toggleBoardViewMode,
+    getTileName,
+    getGroupMeta,
+    getBuildingLabel,
+  } = useTheme();
+  const {
     user: authUser,
     playAsGuest,
     recordMatchResult,
@@ -197,6 +206,7 @@ function GameShell() {
   const [lastMatchMode, setLastMatchMode] = useState<'bot' | 'local' | 'online'>('bot');
   const [muted, setMuted] = useState<boolean>(false);
   const [fxQuality, setFxQuality] = useState<'full' | 'light'>('full');
+  const [themeOpen, setThemeOpen] = useState<boolean>(false);
 
   // Part 3B Online Multiplayer Room state
   const [activeRoom, setActiveRoom] = useState<OnlineRoom | null>(null);
@@ -1622,7 +1632,7 @@ function GameShell() {
             t.logPaidRent(
               debtor.name,
               owner?.name ?? '',
-              BOARD_TILES[debt.tileIndex].name,
+              getTileName(debt.tileIndex, language).name,
               formatMoney(debt.amount)
             ),
             'bad',
@@ -1640,7 +1650,11 @@ function GameShell() {
           addLog(t.logTax(debtor.name, formatMoney(debt.amount)), 'bad', debtor.color);
         } else if (debt.reason === 'bomb' && debt.tileIndex !== undefined) {
           addLog(
-            t.logBombHit(debtor.name, BOARD_TILES[debt.tileIndex].name, formatMoney(debt.amount)),
+            t.logBombHit(
+              debtor.name,
+              getTileName(debt.tileIndex, language).name,
+              formatMoney(debt.amount)
+            ),
             'bad',
             debtor.color
           );
@@ -1660,6 +1674,8 @@ function GameShell() {
     addLog,
     applyCashDelta,
     endTurn,
+    getTileName,
+    language,
     maybeOfferTakeover,
     maybeTriggerBotSocial,
     t,
@@ -1697,9 +1713,13 @@ function GameShell() {
 
       applyCashDelta(debtor.id, value, tileIndex);
       soundEngine.playTap();
-      addLog(t.logSoldAsset(debtor.name, BOARD_TILES[tileIndex].name, formatMoney(value)), 'neutral', debtor.color);
+      addLog(
+        t.logSoldAsset(debtor.name, getTileName(tileIndex, language).name, formatMoney(value)),
+        'neutral',
+        debtor.color
+      );
     },
-    [activeDebt, addLog, applyCashDelta, t]
+    [activeDebt, addLog, applyCashDelta, getTileName, language, t]
   );
 
   const handleConfirmDebtPayment = useCallback(() => {
@@ -1768,15 +1788,16 @@ function GameShell() {
         triggerShake('heavy');
 
         const fine = PART1B_CONSTANTS.BOMB_PENALTY;
+        const bombTileName = getTileName(tileIndex, language).name;
         maybeTriggerBotSocial('schadenfreude', playerId);
         if (player.cash < fine) {
-          addLog(t.logBombHit(player.name, tile.name, formatMoney(fine)), 'bad', player.color);
+          addLog(t.logBombHit(player.name, bombTileName, formatMoney(fine)), 'bad', player.color);
           flushRollSync(null, { particleKind: 'bomb', particleTileIndex: tileIndex });
           enqueueDebtsAndProcess([{ debtorId: playerId, amount: fine, tileIndex, reason: 'bomb' }]);
           return;
         }
         applyCashDelta(playerId, -fine, tileIndex);
-        addLog(t.logBombHit(player.name, tile.name, formatMoney(fine)), 'bad', player.color);
+        addLog(t.logBombHit(player.name, bombTileName, formatMoney(fine)), 'bad', player.color);
         flushRollSync(
           { kind: 'bombHit', tileIndex, amount: fine },
           { particleKind: 'bomb', particleTileIndex: tileIndex }
@@ -2104,8 +2125,16 @@ function GameShell() {
 
     soundEngine.playBuy();
     flashTile(tile.index);
-    emitParticle('buy', tile.index, tile.colorGroup ? COLOR_GROUPS[tile.colorGroup].hex : undefined);
-    addLog(t.logBought(player.name, tile.name, formatMoney(price)), 'good', player.color);
+    emitParticle(
+      'buy',
+      tile.index,
+      tile.colorGroup ? getGroupMeta(tile.colorGroup, language).hex : undefined
+    );
+    addLog(
+      t.logBought(player.name, getTileName(tile.index, language).name, formatMoney(price)),
+      'good',
+      player.color
+    );
 
     scheduleOnlineSync('buy', player.id, {
       tileIndex: tile.index,
@@ -2120,6 +2149,9 @@ function GameShell() {
     emitParticle,
     endTurn,
     flashTile,
+    getGroupMeta,
+    getTileName,
+    language,
     pendingDecision,
     scheduleOnlineSync,
     t,
@@ -2160,16 +2192,16 @@ function GameShell() {
       emitParticle(
         'upgrade',
         tile.index,
-        tile.colorGroup ? COLOR_GROUPS[tile.colorGroup].hex : undefined
+        tile.colorGroup ? getGroupMeta(tile.colorGroup, language).hex : undefined
       );
     }
 
-    const lvLabel = BUILDING_LEVEL_LABELS[nextLevel];
+    const lvMeta = getBuildingLabel(nextLevel, language);
     addLog(
       t.logUpgraded(
         player.name,
-        tile.name,
-        language === 'id' ? lvLabel.id : lvLabel.en,
+        getTileName(tile.index, language).name,
+        lvMeta.label,
         formatMoney(cost)
       ),
       'gold',
@@ -2187,6 +2219,9 @@ function GameShell() {
     emitParticle,
     endTurn,
     flashTile,
+    getBuildingLabel,
+    getGroupMeta,
+    getTileName,
     language,
     maybeTriggerBotSocial,
     pendingDecision,
@@ -2211,7 +2246,7 @@ function GameShell() {
     soundEngine.playShield();
     emitParticle('shield', pendingDecision.tileIndex);
     addLog(
-      t.logUsedShield(player.name, BOARD_TILES[pendingDecision.tileIndex].name),
+      t.logUsedShield(player.name, getTileName(pendingDecision.tileIndex, language).name),
       'good',
       player.color
     );
@@ -2219,7 +2254,7 @@ function GameShell() {
     const tileIndex = pendingDecision.tileIndex;
     setSyncedDecision(null);
     maybeOfferTakeover(player.id, tileIndex);
-  }, [addLog, emitParticle, maybeOfferTakeover, pendingDecision, setSyncedDecision, t]);
+  }, [addLog, emitParticle, getTileName, language, maybeOfferTakeover, pendingDecision, setSyncedDecision, t]);
 
   const handlePayRentInstead = useCallback(() => {
     if (!pendingDecision || pendingDecision.kind !== 'shield') return;
@@ -2264,7 +2299,12 @@ function GameShell() {
     triggerShake('heavy');
     flashTile(tileIndex);
     addLog(
-      t.logTakeover(player.name, prevOwner.name, BOARD_TILES[tileIndex].name, formatMoney(cost)),
+      t.logTakeover(
+        player.name,
+        prevOwner.name,
+        getTileName(tileIndex, language).name,
+        formatMoney(cost)
+      ),
       'gold',
       player.color
     );
@@ -2283,6 +2323,8 @@ function GameShell() {
     emitParticle,
     endTurn,
     flashTile,
+    getTileName,
+    language,
     maybeTriggerBotSocial,
     pendingDecision,
     scheduleOnlineSync,
@@ -2443,7 +2485,11 @@ function GameShell() {
             emitParticle('quake', targetTile);
             triggerShake('heavy');
             soundEngine.playQuake();
-            addLog(t.logQuake(BOARD_TILES[targetTile].name, owner?.name ?? ''), 'bad', player.color);
+            addLog(
+              t.logQuake(getTileName(targetTile, language).name, owner?.name ?? ''),
+              'bad',
+              player.color
+            );
             scheduleOnlineSync('chaos', player.id, {
               cardId: card.id,
               particleKind: 'bomb',
@@ -2497,6 +2543,8 @@ function GameShell() {
       endTurn,
       enqueueDebtsAndProcess,
       flashTile,
+      getTileName,
+      language,
       maybeTriggerBotSocial,
       scheduleOnlineSync,
       setSyncedDecision,
@@ -2552,9 +2600,9 @@ function GameShell() {
       addLog(
         t.logFakeDeed(
           player.name,
-          BOARD_TILES[ownTileIdx].name,
+          getTileName(ownTileIdx, language).name,
           oppPlayer?.name ?? '',
-          BOARD_TILES[oppTileIdx].name
+          getTileName(oppTileIdx, language).name
         ),
         'gold',
         player.color
@@ -2568,7 +2616,7 @@ function GameShell() {
       if (verifyVictoryNow()) return;
       endTurn();
     },
-    [addLog, emitParticle, endTurn, scheduleOnlineSync, t, triggerShake, verifyVictoryNow]
+    [addLog, emitParticle, endTurn, getTileName, language, scheduleOnlineSync, t, triggerShake, verifyVictoryNow]
   );
 
   const handleChaosFreeUpgrade = useCallback(
@@ -2586,12 +2634,12 @@ function GameShell() {
       emitParticle('upgrade', tileIdx, '#facc15');
       soundEngine.playUpgrade();
       flashTile(tileIdx);
-      const lvLabel = BUILDING_LEVEL_LABELS[nextLevel];
+      const lvMeta = getBuildingLabel(nextLevel, language);
       addLog(
         t.logFreeUpgrade(
           player.name,
-          BOARD_TILES[tileIdx].name,
-          language === 'id' ? lvLabel.id : lvLabel.en
+          getTileName(tileIdx, language).name,
+          lvMeta.label
         ),
         'gold',
         player.color
@@ -2604,7 +2652,7 @@ function GameShell() {
       });
       endTurn();
     },
-    [addLog, emitParticle, endTurn, flashTile, language, scheduleOnlineSync, t]
+    [addLog, emitParticle, endTurn, flashTile, getBuildingLabel, getTileName, language, scheduleOnlineSync, t]
   );
 
   const handleChaosStartBombSelect = useCallback(() => {
@@ -2638,7 +2686,7 @@ function GameShell() {
       soundEngine.playUpgrade();
       emitParticle('buy', tileIndex, '#facc15');
       flashTile(tileIndex);
-      addLog(t.logFestival(player.name, BOARD_TILES[tileIndex].name), 'gold', player.color);
+      addLog(t.logFestival(player.name, getTileName(tileIndex, language).name), 'gold', player.color);
       scheduleOnlineSync('festival', player.id, {
         tileIndex,
         particleKind: 'buy',
@@ -2646,7 +2694,7 @@ function GameShell() {
       });
       endTurn();
     },
-    [addLog, emitParticle, endTurn, flashTile, scheduleOnlineSync, t]
+    [addLog, emitParticle, endTurn, flashTile, getTileName, language, scheduleOnlineSync, t]
   );
 
   const handleStartFlightSelect = useCallback(() => {
@@ -2673,7 +2721,11 @@ function GameShell() {
         setBombs(nextBombs);
         soundEngine.playTakeover();
         flashTile(tileIndex);
-        addLog(t.logBombPlanted(player.name, BOARD_TILES[tileIndex].name), 'bad', player.color);
+        addLog(
+          t.logBombPlanted(player.name, getTileName(tileIndex, language).name),
+          'bad',
+          player.color
+        );
         setSelectBoardMode('none');
         scheduleOnlineSync('bomb', player.id, { tileIndex });
         endTurn();
@@ -2705,7 +2757,7 @@ function GameShell() {
         });
         soundEngine.playBonus();
         flashTile(tileIndex);
-        addLog(t.logFlight(player.name, BOARD_TILES[tileIndex].name), 'info', player.color);
+        addLog(t.logFlight(player.name, getTileName(tileIndex, language).name), 'info', player.color);
         setSelectBoardMode('none');
 
         if (tileIndex === 0) {
@@ -2729,7 +2781,9 @@ function GameShell() {
       applyCashDelta,
       endTurn,
       flashTile,
+      getTileName,
       handleSelectFestivalTile,
+      language,
       resolveLanding,
       scheduleOnlineSync,
       selectBoardMode,
@@ -2742,7 +2796,7 @@ function GameShell() {
     if (player && pendingDecision) {
       if (pendingDecision.kind === 'buy' || pendingDecision.kind === 'upgrade' || pendingDecision.kind === 'takeover') {
         addLog(
-          t.logSkipped(player.name, BOARD_TILES[pendingDecision.tileIndex].name),
+          t.logSkipped(player.name, getTileName(pendingDecision.tileIndex, language).name),
           'neutral',
           player.color
         );
@@ -2752,7 +2806,7 @@ function GameShell() {
     }
     soundEngine.playTap();
     endTurn();
-  }, [addLog, endTurn, pendingDecision, t]);
+  }, [addLog, endTurn, getTileName, language, pendingDecision, t]);
 
   const handleAcknowledge = useCallback(() => {
     soundEngine.playTap();
@@ -2996,7 +3050,7 @@ function GameShell() {
               });
               soundEngine.playBonus();
               flashTile(dest);
-              addLog(t.logFlight(bot.name, BOARD_TILES[dest].name), 'info', bot.color);
+              addLog(t.logFlight(bot.name, getTileName(dest, language).name), 'info', bot.color);
               if (dest === 0) {
                 const bonus = getStartBonus(true, false, globalEventRef.current);
                 applyCashDelta(bot.id, bonus, 0);
@@ -3041,7 +3095,7 @@ function GameShell() {
               soundEngine.playTakeover();
               flashTile(targetIdx);
               addLog(
-                t.logBombPlanted(bot.name, BOARD_TILES[targetIdx].name),
+                t.logBombPlanted(bot.name, getTileName(targetIdx, language).name),
                 'bad',
                 bot.color
               );
@@ -3079,8 +3133,10 @@ function GameShell() {
     currentPlayer,
     endTurn,
     flashTile,
+    getTileName,
     isLocalBotDriver,
     isOnlineMatch,
+    language,
     shouldDriveBot,
     isMoving,
     isRolling,
@@ -3700,6 +3756,11 @@ function GameShell() {
     () => setConfirmExitOpen(false),
     'arena-confirm-exit'
   );
+  useBackCloser(
+    screen === 'playing' && themeOpen,
+    () => setThemeOpen(false),
+    'arena-theme-modal'
+  );
 
   // Centralized System Back & Swipe-Back Handler
   const handleSystemBack = useCallback(() => {
@@ -4046,6 +4107,7 @@ function GameShell() {
           onChangeMaxRounds={setMaxRounds}
           onChangeChaosMode={setChaosMode}
           onToggleMute={handleToggleMute}
+          onNotify={(msg) => showSocialToast(msg)}
           onStartMatch={(mode) => startNewGame(false, mode)}
         />
         {socialToast && (
@@ -4223,18 +4285,24 @@ function GameShell() {
   );
 
   return (
-    <div className="relative flex flex-col h-[100dvh] lg:min-h-[100dvh] w-full bg-gradient-to-br from-[#1a2234] via-[#111827] to-[#0b101d] overflow-hidden">
-      <div className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-sky-500/12 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
+    <div
+      className={`relative flex flex-col h-[100dvh] lg:min-h-[100dvh] w-full ${theme.arenaBgClass} overflow-hidden`}
+    >
+      <div
+        className={`pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full ${theme.ambientGlowTop} blur-3xl`}
+      />
+      <div
+        className={`pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full ${theme.ambientGlowBottom} blur-3xl`}
+      />
 
       {/* Top Bar */}
-      <header className="relative z-30 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 px-3 sm:px-6 pb-1.5 sm:pb-2 border-b border-white/[0.08] bg-black/15 backdrop-blur-md shrink-0">
+      <header className="relative z-30 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-6 pb-1.5 sm:pb-2 border-b border-white/[0.08] bg-black/15 backdrop-blur-md shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setConfirmExitOpen(true)}
             aria-label={t.back}
-            className="glass-panel flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-slate-200 hover:bg-white/15 active:scale-95 transition shrink-0"
+            className="glass-panel flex h-8 w-8 sm:w-auto items-center justify-center gap-1 rounded-full sm:px-2.5 text-xs font-semibold text-slate-200 hover:bg-white/15 active:scale-95 transition shrink-0"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{t.back}</span>
@@ -4251,8 +4319,8 @@ function GameShell() {
         </div>
 
         {/* Center Round + Active Global Event Pill + Online 35s Timer */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/12 px-2.5 sm:px-3 py-1 text-xs font-bold text-white whitespace-nowrap">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 rounded-full bg-white/[0.08] border border-white/12 px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-white whitespace-nowrap">
             <span className="text-slate-300 font-medium hidden sm:inline">{t.roundLabel}</span>
             <span className="font-mono tabular-nums text-amber-300">
               {round}/{maxRounds}
@@ -4262,7 +4330,7 @@ function GameShell() {
           {isOnlineMatch && (
             <div
               data-testid="online-turn-timer"
-              className={`flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-extrabold tabular-nums whitespace-nowrap ${
+              className={`flex items-center gap-1 rounded-full border px-2 sm:px-2.5 py-1 font-mono text-[10.5px] sm:text-[11px] font-extrabold tabular-nums whitespace-nowrap ${
                 turnRemainingSec <= 8
                   ? 'border-rose-400/70 bg-rose-500/25 text-rose-100 animate-pulse'
                   : 'border-sky-300/40 bg-sky-400/15 text-sky-100'
@@ -4277,19 +4345,19 @@ function GameShell() {
             type="button"
             onClick={() => setEventPopoverOpen(true)}
             aria-label={`${t.globalEventLabel}: ${eventCopy.name}`}
-            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition active:scale-95 border ${
+            className={`flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap transition active:scale-95 border max-w-[96px] sm:max-w-none ${
               globalEvent === 'normal'
                 ? 'bg-white/[0.06] border-white/12 text-slate-300 hover:bg-white/12'
                 : 'bg-amber-400/20 border-amber-300/60 text-amber-100 shadow-[0_0_16px_rgba(245,196,81,0.28)]'
             }`}
           >
             <Sparkles className="h-3 w-3 shrink-0" />
-            <span>{eventCopy.short}</span>
+            <span className="truncate">{eventCopy.short}</span>
           </button>
         </div>
 
-        {/* Right Controls: Emote (Desktop/Tablet, non-local) + FX Quality + ID|EN + Mute */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right Controls: Emote + 3D|2D + Theme + FX Quality + ID|EN + Mute */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {lastMatchMode !== 'local' && (
             <button
               type="button"
@@ -4307,6 +4375,33 @@ function GameShell() {
 
           <button
             type="button"
+            data-testid="board-view-toggle"
+            onClick={toggleBoardViewMode}
+            aria-label={t.boardViewAria}
+            title={t.boardViewAria}
+            className={`glass-panel flex h-8 items-center justify-center rounded-full px-2 sm:px-2.5 text-[10.5px] font-extrabold transition active:scale-95 shrink-0 ${
+              boardViewMode === '3d'
+                ? 'border-amber-300/50 text-amber-200'
+                : 'border-sky-300/40 text-sky-200'
+            }`}
+          >
+            <span>{boardViewMode === '3d' ? t.boardView3D : t.boardView2D}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="arena-theme-btn"
+            onClick={() => setThemeOpen(true)}
+            aria-label={t.themeBtn}
+            title={t.themeBtn}
+            className="glass-panel flex h-8 w-8 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-bold text-amber-100 hover:bg-white/15 active:scale-95 transition shrink-0"
+          >
+            <Palette className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <span className="hidden sm:inline leading-none">{theme.emoji}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleToggleFx}
             title={fxQuality === 'full' ? t.fxFull : t.fxLight}
             aria-label={fxQuality === 'full' ? t.fxFull : t.fxLight}
@@ -4318,11 +4413,11 @@ function GameShell() {
             <span>{fxQuality === 'full' ? 'FX' : 'Lite'}</span>
           </button>
 
-          <div className="glass-panel flex items-center rounded-full p-0.5 text-[11px] font-bold">
+          <div className="glass-panel flex items-center rounded-full p-0.5 text-[10.5px] sm:text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setLanguage('id')}
-              className={`px-2 py-0.5 rounded-full transition ${
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
                 language === 'id' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -4331,7 +4426,7 @@ function GameShell() {
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-2 py-0.5 rounded-full transition ${
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full transition ${
                 language === 'en' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -4343,7 +4438,7 @@ function GameShell() {
             type="button"
             onClick={handleToggleMute}
             aria-label={muted ? t.audioOff : t.audioOn}
-            className="glass-panel flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/15 active:scale-95 transition"
+            className="glass-panel flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/15 active:scale-95 transition shrink-0"
           >
             {muted ? (
               <VolumeX className="h-3.5 w-3.5 text-rose-300" />
@@ -4713,6 +4808,17 @@ function GameShell() {
         </div>
       )}
 
+      {/* World Theme Picker Modal */}
+      {themeOpen && (
+        <ThemePickerModal
+          onClose={() => setThemeOpen(false)}
+          onSelectTheme={(id) => {
+            const def = BOARD_THEMES[id];
+            showSocialToast(t.themeSwitchToast(language === 'id' ? def.nameId : def.nameEn));
+          }}
+        />
+      )}
+
       {/* Emergency Asset Sale Modal (Anti-Bankruptcy) */}
       {activeDebt && players[activeDebt.debtorId] && (
         <EmergencySellModal
@@ -5008,11 +5114,13 @@ function GameShell() {
 export default function App() {
   return (
     <LanguageProvider>
-      <AuthProvider>
-        <BackHandlerProvider>
-          <GameShell />
-        </BackHandlerProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <BackHandlerProvider>
+            <GameShell />
+          </BackHandlerProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </LanguageProvider>
   );
 }

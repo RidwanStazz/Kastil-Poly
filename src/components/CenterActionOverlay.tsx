@@ -18,13 +18,12 @@ import {
 } from 'lucide-react';
 import {
   BOARD_TILES,
-  BUILDING_LEVEL_LABELS,
-  COLOR_GROUPS,
   formatMoney,
   GAME_CONSTANTS,
 } from '../data/boardData';
 import { ChaosCardDef } from '../data/chaosCards';
 import { GlobalEventId, useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   assignFunTitles,
   getEffectivePurchasePrice,
@@ -98,6 +97,7 @@ export function CenterActionOverlay({
   onAcknowledge,
 }: CenterActionOverlayProps) {
   const { language, t } = useLanguage();
+  const { getTileName, getGroupMeta, getBuildingLabel } = useTheme();
   const [flipped, setFlipped] = useState(false);
   const [selectedOwnDeed, setSelectedOwnDeed] = useState<number | null>(null);
 
@@ -112,9 +112,10 @@ export function CenterActionOverlay({
 
   if (decision.kind === 'buy') {
     const tile = BOARD_TILES[decision.tileIndex];
+    const tileCopy = getTileName(decision.tileIndex, language);
     const price = getEffectivePurchasePrice(decision.tileIndex, globalEvent);
     const canAfford = player.cash >= price;
-    const groupMeta = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup] : null;
+    const groupMeta = tile.colorGroup ? getGroupMeta(tile.colorGroup, language) : null;
     const baseRent = tile.rents?.[0] ?? 0;
 
     return (
@@ -128,7 +129,7 @@ export function CenterActionOverlay({
             )}
           </div>
           <h3 className="mt-0.5 text-base sm:text-lg font-extrabold text-white tracking-tight">
-            {tile.name}
+            {tileCopy.name}
           </h3>
           <div className="mt-2 flex items-center justify-center gap-3 text-xs">
             <span className="font-mono font-bold text-amber-300 tabular-nums">
@@ -167,13 +168,15 @@ export function CenterActionOverlay({
 
   if (decision.kind === 'upgrade') {
     const tile = BOARD_TILES[decision.tileIndex];
+    const tileCopy = getTileName(decision.tileIndex, language);
     const prop = properties[decision.tileIndex];
     const nextLv = (prop.level + 1) as 1 | 2 | 3 | 4;
     const cost = getUpgradeCost(decision.tileIndex, prop.level, globalEvent) ?? 0;
     const canAfford = player.cash >= cost;
     const nextRent = tile.rents?.[nextLv] ?? 0;
-    const nextLabel = BUILDING_LEVEL_LABELS[nextLv];
-    const groupMeta = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup] : null;
+    const curLabel = getBuildingLabel(prop.level, language);
+    const nextLabel = getBuildingLabel(nextLv, language);
+    const groupMeta = tile.colorGroup ? getGroupMeta(tile.colorGroup, language) : null;
 
     return (
       <div className="w-full max-w-[265px] sm:max-w-[290px] rounded-2xl overflow-hidden bg-[#101828]/95 border border-white/20 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
@@ -186,7 +189,7 @@ export function CenterActionOverlay({
             )}
           </div>
           <h3 className="mt-0.5 text-base sm:text-lg font-extrabold text-white tracking-tight">
-            {tile.name}
+            {tileCopy.name}
           </h3>
           <div className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-200">
             {nextLv === 4 ? (
@@ -195,8 +198,7 @@ export function CenterActionOverlay({
               <ArrowUpCircle className="h-3.5 w-3.5 text-emerald-300" />
             )}
             <span>
-              {BUILDING_LEVEL_LABELS[prop.level].short} →{' '}
-              {language === 'id' ? nextLabel.id : nextLabel.en}
+              {curLabel.short} → {nextLabel.label}
             </span>
           </div>
           <div className="mt-1.5 flex items-center justify-center gap-3 text-[11px]">
@@ -235,14 +237,14 @@ export function CenterActionOverlay({
   }
 
   if (decision.kind === 'maxLevel') {
-    const tile = BOARD_TILES[decision.tileIndex];
+    const tileCopy = getTileName(decision.tileIndex, language);
     return (
       <div className="w-full max-w-[255px] rounded-2xl p-3.5 text-center bg-[#101828]/95 border border-amber-300/35 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
         <div className="mx-auto mb-1 flex items-center justify-center gap-1">
           <Crown className="h-5 w-5 text-amber-300" />
           <Shield className="h-4 w-4 text-teal-300" />
         </div>
-        <h3 className="text-sm sm:text-base font-extrabold text-white">{tile.name}</h3>
+        <h3 className="text-sm sm:text-base font-extrabold text-white">{tileCopy.name}</h3>
         <p className="mt-1 text-[11px] text-amber-200 font-semibold">{t.maxLevelTitle}</p>
         <p className="mt-0.5 text-[10px] text-slate-400">{t.immuneTag}</p>
         <button
@@ -257,14 +259,14 @@ export function CenterActionOverlay({
   }
 
   if (decision.kind === 'shield') {
-    const tile = BOARD_TILES[decision.tileIndex];
+    const tileCopy = getTileName(decision.tileIndex, language);
     const owner = players[decision.ownerId];
     return (
       <div className="w-full max-w-[275px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#101828]/95 border border-teal-400/45 shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
         <Shield className="mx-auto h-6 w-6 text-teal-300 mb-1" />
         <h3 className="text-sm sm:text-base font-extrabold text-white">{t.shieldTitle}</h3>
         <p className="mt-1 text-[11px] text-slate-300 leading-snug">
-          {tile.name} ({owner?.name}) ·{' '}
+          {tileCopy.name} ({owner?.name}) ·{' '}
           <span className="font-mono font-bold text-rose-300">{formatMoney(decision.rent)}</span>
         </p>
         <div className="mt-3 flex flex-col gap-2">
@@ -288,7 +290,7 @@ export function CenterActionOverlay({
   }
 
   if (decision.kind === 'takeover') {
-    const tile = BOARD_TILES[decision.tileIndex];
+    const tileCopy = getTileName(decision.tileIndex, language);
     const owner = players[decision.ownerId];
     const canAfford = player.cash >= decision.cost;
     return (
@@ -296,7 +298,7 @@ export function CenterActionOverlay({
         <Flame className="mx-auto h-6 w-6 text-orange-400 mb-1" />
         <h3 className="text-sm sm:text-base font-extrabold text-white">{t.takeoverTitle}</h3>
         <p className="mt-0.5 text-xs font-bold text-amber-200">
-          {tile.name} ({owner?.name})
+          {tileCopy.name} ({owner?.name})
         </p>
         <p className="mt-1 text-[10.5px] text-slate-300 leading-snug">{t.takeoverDesc}</p>
         <p className="mt-1.5 font-mono text-base font-extrabold text-orange-300 tabular-nums">
@@ -327,7 +329,7 @@ export function CenterActionOverlay({
   }
 
   if (decision.kind === 'bombHit') {
-    const tile = BOARD_TILES[decision.tileIndex];
+    const tileCopy = getTileName(decision.tileIndex, language);
     return (
       <div className="w-full max-w-[265px] rounded-2xl p-3.5 sm:p-4 text-center bg-[#1c1010]/95 border border-orange-500/65 shadow-[0_18px_46px_rgba(239,68,68,0.45)]">
         <Bomb className="mx-auto h-7 w-7 text-orange-400 mb-1 animate-bounce" />
@@ -335,7 +337,7 @@ export function CenterActionOverlay({
           {t.bombExplodedTitle}
         </h3>
         <p className="mt-1 text-[11px] text-slate-200 leading-snug">
-          {tile.name} · {t.bombExplodedDesc}
+          {tileCopy.name} · {t.bombExplodedDesc}
         </p>
         <p className="mt-1.5 font-mono text-xl font-extrabold text-rose-400 tabular-nums">
           -{formatMoney(decision.amount)}
@@ -394,7 +396,8 @@ export function CenterActionOverlay({
           <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 max-h-[88px] overflow-y-auto thin-scroll">
             {owned.map((idx) => {
               const tile = BOARD_TILES[idx];
-              const g = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup] : null;
+              const tileCopy = getTileName(idx, language);
+              const g = tile.colorGroup ? getGroupMeta(tile.colorGroup, language) : null;
               return (
                 <button
                   key={idx}
@@ -403,7 +406,7 @@ export function CenterActionOverlay({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-400/25 hover:border-amber-300/60 active:scale-95 transition"
                 >
                   {g && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: g.hex }} />}
-                  <span>{tile.shortName}</span>
+                  <span>{tileCopy.shortName}</span>
                 </button>
               );
             })}
@@ -550,7 +553,7 @@ export function CenterActionOverlay({
                             onClick={() => setSelectedOwnDeed(idx)}
                             className="rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-bold text-white hover:bg-purple-500/30"
                           >
-                            {BOARD_TILES[idx].shortName}
+                            {getTileName(idx, language).shortName}
                           </button>
                         ))}
                       </div>
@@ -568,7 +571,7 @@ export function CenterActionOverlay({
                             onClick={() => onChaosFakeDeed(selectedOwnDeed, idx)}
                             className="rounded-lg border border-purple-300/45 bg-purple-500/25 px-2 py-1 text-[10px] font-bold text-white hover:bg-purple-500/40"
                           >
-                            {BOARD_TILES[idx].shortName} ({players[properties[idx].ownerId!].name})
+                            {getTileName(idx, language).shortName} ({players[properties[idx].ownerId!].name})
                           </button>
                         ))}
                       </div>
@@ -607,7 +610,7 @@ export function CenterActionOverlay({
                           onClick={() => onChaosFreeUpgrade(idx)}
                           className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-1 text-[10.5px] font-bold text-amber-100 hover:bg-amber-400/35"
                         >
-                          {BOARD_TILES[idx].shortName} (Lv.{properties[idx].level}→
+                          {getTileName(idx, language).shortName} (Lv.{properties[idx].level}→
                           {properties[idx].level + 1})
                         </button>
                       ))}
@@ -669,6 +672,7 @@ export function EmergencySellModal({
   onSurrender,
 }: EmergencySellModalProps) {
   const { language, t } = useLanguage();
+  const { getTileName, getGroupMeta, getBuildingLabel } = useTheme();
   const owned = getOwnedPropertyIndices(player.id, properties);
   const canPay = player.cash >= billAmount;
   const shortfall = Math.max(0, billAmount - player.cash);
@@ -717,10 +721,11 @@ export function EmergencySellModal({
           ) : (
             owned.map((idx) => {
               const tile = BOARD_TILES[idx];
+              const tileCopy = getTileName(idx, language);
               const prop = properties[idx];
               const val = getSellValue(idx, prop.level);
-              const meta = tile.colorGroup ? COLOR_GROUPS[tile.colorGroup] : null;
-              const lv = BUILDING_LEVEL_LABELS[prop.level];
+              const meta = tile.colorGroup ? getGroupMeta(tile.colorGroup, language) : null;
+              const lv = getBuildingLabel(prop.level, language);
               return (
                 <div
                   key={idx}
@@ -734,10 +739,8 @@ export function EmergencySellModal({
                       />
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-white">{tile.name}</div>
-                      <div className="text-[10px] text-slate-400">
-                        {language === 'id' ? lv.id : lv.en}
-                      </div>
+                      <div className="truncate text-xs font-bold text-white">{tileCopy.name}</div>
+                      <div className="text-[10px] text-slate-400">{lv.label}</div>
                     </div>
                   </div>
                   <button
