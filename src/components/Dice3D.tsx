@@ -157,33 +157,59 @@ export function Dice3D({ values, rollId, rolling, doubleBanner, size = 'md' }: D
   const shadow0Ref = useRef<HTMLDivElement | null>(null);
   const shadow1Ref = useRef<HTMLDivElement | null>(null);
   const prevValuesRef = useRef<[number, number]>(values);
+  // Strictly initialized to current rollId on mount so Dice3D NEVER auto-spins on mount/remount
+  const lastAnimatedRollIdRef = useRef<number>(rollId);
+  const activeRafRef = useRef<number | null>(null);
   const [settledBadgeKey, setSettledBadgeKey] = useState<number>(0);
 
+  const lockRestingFaces = (d0: number, d1: number) => {
+    if (cube0Ref.current) {
+      cube0Ref.current.style.transition = 'none';
+      cube0Ref.current.style.transform = getRestingTransform(d0, 0);
+    }
+    if (cube1Ref.current) {
+      cube1Ref.current.style.transition = 'none';
+      cube1Ref.current.style.transform = getRestingTransform(d1, 1);
+    }
+    if (shadow0Ref.current) {
+      shadow0Ref.current.style.transition = 'none';
+      shadow0Ref.current.style.transform = 'scale(1.04, 1)';
+      shadow0Ref.current.style.opacity = '0.56';
+    }
+    if (shadow1Ref.current) {
+      shadow1Ref.current.style.transition = 'none';
+      shadow1Ref.current.style.transform = 'scale(1.04, 1)';
+      shadow1Ref.current.style.opacity = '0.56';
+    }
+  };
+
   useEffect(() => {
-    if (rollId === 0) {
-      if (cube0Ref.current) cube0Ref.current.style.transform = getRestingTransform(values[0], 0);
-      if (cube1Ref.current) cube1Ref.current.style.transform = getRestingTransform(values[1], 1);
-      if (shadow0Ref.current) {
-        shadow0Ref.current.style.transform = 'scale(1.04, 1)';
-        shadow0Ref.current.style.opacity = '0.56';
-      }
-      if (shadow1Ref.current) {
-        shadow1Ref.current.style.transform = 'scale(1.04, 1)';
-        shadow1Ref.current.style.opacity = '0.56';
-      }
+    // Always cancel any running rAF before deciding whether to animate or snap statically
+    if (activeRafRef.current !== null) {
+      cancelAnimationFrame(activeRafRef.current);
+      activeRafRef.current = null;
+    }
+
+    // Hard lock: ONLY run 3D roll animation when rolling === true AND rollId strictly advanced
+    if (!rolling || rollId <= lastAnimatedRollIdRef.current) {
+      // Keep last rolled faces displayed statically with no transition/spin
+      lockRestingFaces(values[0], values[1]);
       prevValuesRef.current = values;
       return;
     }
+
+    // Consume this rollId immediately so it can NEVER replay on re-render or remount
+    lastAnimatedRollIdRef.current = rollId;
+    setSettledBadgeKey(0);
 
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     if (reducedMotion) {
-      if (cube0Ref.current) cube0Ref.current.style.transform = getRestingTransform(values[0], 0);
-      if (cube1Ref.current) cube1Ref.current.style.transform = getRestingTransform(values[1], 1);
+      lockRestingFaces(values[0], values[1]);
       prevValuesRef.current = values;
-      if (!rolling) setSettledBadgeKey(rollId);
+      setSettledBadgeKey(rollId);
       return;
     }
 
@@ -213,7 +239,9 @@ export function Dice3D({ values, rollId, rolling, doubleBanner, size = 'md' }: D
     const startTime = performance.now();
     let bounced1 = false;
     let bounced2 = false;
-    let rafId = 0;
+
+    if (cube0Ref.current) cube0Ref.current.style.transition = 'none';
+    if (cube1Ref.current) cube1Ref.current.style.transition = 'none';
 
     const applyFrame = (now: number) => {
       const rawT = Math.min(1, (now - startTime) / durationMs);
@@ -279,33 +307,31 @@ export function Dice3D({ values, rollId, rolling, doubleBanner, size = 'md' }: D
       }
 
       if (rawT < 1) {
-        rafId = requestAnimationFrame(applyFrame);
+        activeRafRef.current = requestAnimationFrame(applyFrame);
       } else {
-        if (cube0Ref.current) cube0Ref.current.style.transform = getRestingTransform(values[0], 0);
-        if (cube1Ref.current) cube1Ref.current.style.transform = getRestingTransform(values[1], 1);
-        if (shadow0Ref.current) {
-          shadow0Ref.current.style.transform = 'scale(1.06, 1)';
-          shadow0Ref.current.style.opacity = '0.56';
-        }
-        if (shadow1Ref.current) {
-          shadow1Ref.current.style.transform = 'scale(1.06, 1)';
-          shadow1Ref.current.style.opacity = '0.56';
-        }
+        activeRafRef.current = null;
+        lockRestingFaces(values[0], values[1]);
         prevValuesRef.current = values;
         setSettledBadgeKey(rollId);
       }
     };
 
-    rafId = requestAnimationFrame(applyFrame);
-    return () => cancelAnimationFrame(rafId);
-  }, [rollId, values[0], values[1], maxLift]);
+    activeRafRef.current = requestAnimationFrame(applyFrame);
+    return () => {
+      if (activeRafRef.current !== null) {
+        cancelAnimationFrame(activeRafRef.current);
+        activeRafRef.current = null;
+      }
+    };
+  }, [rolling, rollId, values[0], values[1], maxLift]);
 
-  // Hide settled badge as soon as next roll starts, and auto-fade after 1.5s
+  // Also synchronize lastAnimatedRollIdRef downward if a brand new game resets rollId to 0
   useEffect(() => {
-    if (rolling) {
+    if (rollId === 0 && !rolling) {
+      lastAnimatedRollIdRef.current = 0;
       setSettledBadgeKey(0);
     }
-  }, [rolling]);
+  }, [rollId, rolling]);
 
   useEffect(() => {
     if (settledBadgeKey === 0) return;

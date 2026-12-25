@@ -50,6 +50,9 @@ export type OnlineActionType =
   | 'jail'
   | 'festival'
   | 'flight'
+  | 'skip'
+  | 'chaos_done'
+  | 'end_turn'
   | 'pass_turn'
   | 'rematch';
 
@@ -271,4 +274,21 @@ export function shouldReplayAction(
 ): boolean {
   if (!lastAction || !lastAction.actionId) return false;
   return !seenActionIds.has(lastAction.actionId);
+}
+
+/**
+ * Strict anti-replay guard specifically for online dice roll animations.
+ * Polling updates after OK/buy/upgrade/skip/chaos_done/end_turn must NEVER replay an old roll.
+ */
+export function shouldReplayDiceRoll(
+  lastAction: LastActionMeta | null | undefined,
+  lastRollActionId: string | null,
+  seenActionIds: Set<string>
+): boolean {
+  if (!lastAction || !lastAction.actionId) return false;
+  if (lastAction.type !== 'roll') return false;
+  if (!Array.isArray(lastAction.dice) || lastAction.dice.length !== 2) return false;
+  if (seenActionIds.has(lastAction.actionId)) return false;
+  if (lastRollActionId !== null && lastAction.actionId === lastRollActionId) return false;
+  return true;
 }

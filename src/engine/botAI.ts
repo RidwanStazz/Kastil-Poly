@@ -17,7 +17,7 @@ import {
   PropertyState,
 } from '../game/rules';
 
-export const BOT_THINK_DELAY_MS = 650;
+export const BOT_THINK_DELAY_MS = 700;
 
 /**
  * Returns true if buying/taking over `tileIndex` completes a color group for `playerId`

@@ -188,6 +188,7 @@ test('tax, chaos, bankruptcy, turn skip, and rankings still hold', () => {
 import { CHILL_CHAOS_IDS } from '../data/chaosCards';
 import { assignFunTitles } from './rules';
 import {
+  BOT_THINK_DELAY_MS,
   chooseBotBombTile,
   chooseBotEmergencySellTile,
   chooseBotFestivalTile,
@@ -577,6 +578,7 @@ import {
   ROOM_CONSTANTS,
   RoomSlot,
   shouldReplayAction,
+  shouldReplayDiceRoll,
 } from './onlineRoom';
 
 test('room code normalization, validation, and generation follow 6-char uppercase spec', () => {
@@ -828,7 +830,7 @@ test('PWA manifest, service worker /api/ bypass, and PNG icons are configured', 
   );
 
   const swCode = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v3'"));
+  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v4'"));
   assert.ok(swCode.includes("'/api/'"));
 
   const png192 = fs.readFileSync(path.join(root, 'public/icon-192.png'));
@@ -944,3 +946,65 @@ test('All 4 board themes define complete localized tiles, color groups, and buil
     getThemedTileCopy('western', 1, 'en').name
   );
 });
+
+test('BOT_THINK_DELAY_MS is 700ms and shouldReplayDiceRoll prevents stale dice re-spins', () => {
+  assert.equal(BOT_THINK_DELAY_MS, 700);
+
+  const seen = new Set<string>(['act_seen']);
+  assert.equal(shouldReplayDiceRoll(null, null, seen), false);
+  assert.equal(shouldReplayDiceRoll(undefined, null, seen), false);
+
+  // Fresh roll with valid 2-dice tuple replays once
+  assert.equal(
+    shouldReplayDiceRoll(
+      { actionId: 'roll_1', type: 'roll', actorId: 0, dice: [3, 5], createdAt: 100 },
+      null,
+      seen
+    ),
+    true
+  );
+
+  // Same lastRollActionId never replays even if not in general seen set
+  assert.equal(
+    shouldReplayDiceRoll(
+      { actionId: 'roll_1', type: 'roll', actorId: 0, dice: [3, 5], createdAt: 100 },
+      'roll_1',
+      seen
+    ),
+    false
+  );
+
+  // Already-seen actionId never replays
+  assert.equal(
+    shouldReplayDiceRoll(
+      { actionId: 'act_seen', type: 'roll', actorId: 0, dice: [2, 6], createdAt: 101 },
+      null,
+      seen
+    ),
+    false
+  );
+
+  // Non-roll action types never trigger dice spin even if dice field happens to be present
+  for (const nonRollType of ['buy', 'upgrade', 'skip', 'chaos', 'chaos_done', 'end_turn', 'pass_turn'] as const) {
+    assert.equal(
+      shouldReplayDiceRoll(
+        { actionId: `act_${nonRollType}`, type: nonRollType, actorId: 0, dice: [4, 4], createdAt: 102 },
+        null,
+        seen
+      ),
+      false,
+      `non-roll type ${nonRollType} must not replay dice`
+    );
+  }
+
+  // Missing or malformed dice tuple never replays
+  assert.equal(
+    shouldReplayDiceRoll(
+      { actionId: 'roll_no_dice', type: 'roll', actorId: 0, createdAt: 103 },
+      null,
+      seen
+    ),
+    false
+  );
+});
+

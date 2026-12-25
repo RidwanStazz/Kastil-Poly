@@ -142,11 +142,13 @@ import {
   RoomSummary,
   RoomVisibility,
   shouldReplayAction,
+  shouldReplayDiceRoll,
 } from './game/onlineRoom';
 import { roomService, subscribeLocalRoomUpdates } from './services/roomService';
 
 type ScreenState = 'title' | 'lobby' | 'waiting' | 'playing' | 'gameover';
 type SelectBoardMode = 'none' | 'flight' | 'festival' | 'bomb';
+type TurnPhase = 'WAIT_ROLL' | 'ROLLING' | 'MOVING' | 'RESOLVING_TILE' | 'NEXT_TURN';
 
 interface PendingDebt {
   debtorId: number;
@@ -238,6 +240,7 @@ function GameShell() {
   // Dice & Visual FX state
   const [diceValues, setDiceValues] = useState<[number, number]>([1, 6]);
   const [rollId, setRollId] = useState<number>(0);
+  const [turnPhase, setTurnPhase] = useState<TurnPhase>('WAIT_ROLL');
   const [isRolling, setIsRolling] = useState<boolean>(false);
   const [isMoving, setIsMoving] = useState<boolean>(false);
   const [doubleBanner, setDoubleBanner] = useState<'none' | 'turn' | 'escape'>('none');
@@ -311,8 +314,11 @@ function GameShell() {
   const winnerIdRef = useRef<number | null>(null);
   const turnStartedAtRef = useRef<number>(turnStartedAt);
   const diceValuesRef = useRef<[number, number]>(diceValues);
+  const turnPhaseRef = useRef<TurnPhase>(turnPhase);
   const lastSyncedVersionRef = useRef<number>(0);
   const seenActionIdsRef = useRef<Set<string>>(new Set());
+  const lastRollActionIdRef = useRef<string | null>(null);
+  const remoteRollTimerRef = useRef<number | null>(null);
   const seenSocialIdsRef = useRef<Set<string>>(new Set());
   const pendingSyncMetaRef = useRef<{
     type: OnlineActionType;
@@ -388,6 +394,18 @@ function GameShell() {
       });
     }
   }, [authUser?.id, authUser?.display_name, authUser?.avatar_id]);
+
+  const setSyncedTurnPhase = useCallback((phase: TurnPhase) => {
+    turnPhaseRef.current = phase;
+    setTurnPhase(phase);
+  }, []);
+
+  const clearRemoteRollTimer = useCallback(() => {
+    if (remoteRollTimerRef.current !== null) {
+      window.clearTimeout(remoteRollTimerRef.current);
+      remoteRollTimerRef.current = null;
+    }
+  }, []);
 
   const clearBotTimer = useCallback(() => {
     if (botTimerRef.current !== null) {
@@ -1180,11 +1198,20 @@ function GameShell() {
   const scheduleOnlineSync = useCallback(
     (type: OnlineActionType, actorId: number, extra?: Partial<LastActionMeta>) => {
       if (lastMatchModeRef.current !== 'online' || !activeRoomRef.current) return;
-      if (!pendingSyncMetaRef.current || type !== 'pass_turn') {
+      const isSoftTurnEnd = type === 'pass_turn' || type === 'end_turn';
+      if (!pendingSyncMetaRef.current || !isSoftTurnEnd) {
+        const prevExtra = pendingSyncMetaRef.current?.extra ?? {};
+        const mergedExtra: Partial<LastActionMeta> = {
+          ...(type === 'roll' ? prevExtra : { ...prevExtra, dice: undefined }),
+          ...(extra ?? {}),
+        };
+        if (type !== 'roll') {
+          delete mergedExtra.dice;
+        }
         pendingSyncMetaRef.current = {
           type,
           actorId,
-          extra: { ...(pendingSyncMetaRef.current?.extra ?? {}), ...(extra ?? {}) },
+          extra: mergedExtra,
         };
       }
       if (syncScheduledRef.current) return;
@@ -1199,17 +1226,24 @@ function GameShell() {
 
         const actionId = `act_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
         seenActionIdsRef.current.add(actionId);
+        if (meta.type === 'roll') {
+          lastRollActionIdRef.current = actionId;
+        }
         const floatingDeltas =
           turnFloatingDeltasRef.current.length > 0 ? [...turnFloatingDeltasRef.current] : undefined;
         turnFloatingDeltasRef.current = [];
 
+        const cleanExtra: Partial<LastActionMeta> = { ...(meta.extra ?? {}) };
+        if (meta.type !== 'roll') {
+          delete cleanExtra.dice;
+        }
         const lastAction: LastActionMeta = {
           actionId,
           type: meta.type,
           actorId: meta.actorId,
           floatingDeltas,
           createdAt: Date.now(),
-          ...(meta.extra ?? {}),
+          ...cleanExtra,
         };
 
         const snapshot: OnlineGameState = {
@@ -1290,12 +1324,14 @@ function GameShell() {
       setActiveDebt(null);
       debtQueueRef.current = [];
       setSelectBoardMode('none');
+      clearRemoteRollTimer();
       setIsRolling(false);
       setIsMoving(false);
+      setSyncedTurnPhase('WAIT_ROLL');
       setScreen('gameover');
 
       if (lastMatchModeRef.current === 'online') {
-        scheduleOnlineSync('pass_turn', winner?.id ?? 0, {
+        scheduleOnlineSync('end_turn', winner?.id ?? 0, {
           particleKind: 'victory',
         });
       }
@@ -1374,8 +1410,12 @@ function GameShell() {
       setWinReason('round_limit');
       setDiceValues([1, 6]);
       setRollId(0);
+      lastRollActionIdRef.current = null;
+      rollContextRef.current = null;
+      clearRemoteRollTimer();
       setIsRolling(false);
       setIsMoving(false);
+      setSyncedTurnPhase('WAIT_ROLL');
       setDoubleBanner('none');
       setHighlightTileIndex(null);
       setFloatingEvents([]);
@@ -1482,91 +1522,115 @@ function GameShell() {
     [addLog, pushFloatingMoney, scheduleOnlineSync, t]
   );
 
-  const endTurn = useCallback(() => {
-    pendingDecisionRef.current = null;
-    setPendingDecision(null);
-    setSelectBoardMode('none');
-    setActiveDebt(null);
-    setTradesUsedThisTurn(0);
+  const endTurn = useCallback(
+    (syncType: OnlineActionType = 'end_turn') => {
+      // Strictly cancel lingering timers and lock dice idle before advancing turn
+      clearBotTimer();
+      clearRemoteRollTimer();
+      rollContextRef.current = null;
+      setIsRolling(false);
+      setIsMoving(false);
+      setSyncedTurnPhase('NEXT_TURN');
 
-    if (verifyVictoryNow()) return;
+      pendingDecisionRef.current = null;
+      setPendingDecision(null);
+      setSelectBoardMode('none');
+      setActiveDebt(null);
+      setTradesUsedThisTurn(0);
 
-    // Tick down active Time Bombs each turn end
-    const ticked = tickBombs(bombsRef.current);
-    bombsRef.current = ticked;
-    setBombs(ticked);
+      if (verifyVictoryNow()) return;
 
-    const activePlayers = playersRef.current;
-    if (getActivePlayerCount(activePlayers) <= 1) {
-      triggerGameOver('last_standing');
-      return;
-    }
+      // Tick down active Time Bombs each turn end
+      const ticked = tickBombs(bombsRef.current);
+      bombsRef.current = ticked;
+      setBombs(ticked);
 
-    const nowTs = Date.now();
-    turnStartedAtRef.current = nowTs;
-    setTurnStartedAt(nowTs);
-    setTurnRemainingSec(ROOM_CONSTANTS.TURN_TIMEOUT_SEC);
-
-    const currentPlayer = activePlayers[currentIdxRef.current];
-    if (
-      extraTurnGrantedRef.current &&
-      currentPlayer &&
-      !currentPlayer.bankrupt &&
-      currentPlayer.jailTurns === 0
-    ) {
-      extraTurnGrantedRef.current = false;
-      scheduleOnlineSync('pass_turn', currentPlayer.id);
-      return;
-    }
-
-    extraTurnGrantedRef.current = false;
-    consecutiveDoublesRef.current = 0;
-
-    const { nextIndex, wrappedRound } = findNextActivePlayerIndex(
-      currentIdxRef.current,
-      activePlayers
-    );
-    if (wrappedRound) {
-      const nextRound = roundRef.current + 1;
-      if (nextRound > maxRoundsRef.current) {
-        triggerGameOver('round_limit');
+      const activePlayers = playersRef.current;
+      if (getActivePlayerCount(activePlayers) <= 1) {
+        triggerGameOver('last_standing');
         return;
       }
-      roundRef.current = nextRound;
-      setRound(nextRound);
 
-      // Rotate Global Event every 5 rounds in Full Plot Twist mode
-      if (chaosModeRef.current === 'full' && shouldTriggerGlobalEvent(nextRound)) {
-        const nextEv = pickNextGlobalEvent(globalEventRef.current);
-        globalEventRef.current = nextEv;
-        setGlobalEvent(nextEv);
-        setEventBanner(nextEv);
-        soundEngine.playEventChange();
-        addLog(t.logEventChange(t.events[nextEv].name), 'gold');
-        window.setTimeout(() => setEventBanner(null), 2400);
+      const nowTs = Date.now();
+      turnStartedAtRef.current = nowTs;
+      setTurnStartedAt(nowTs);
+      setTurnRemainingSec(ROOM_CONSTANTS.TURN_TIMEOUT_SEC);
+
+      const currentPlayer = activePlayers[currentIdxRef.current];
+      if (
+        extraTurnGrantedRef.current &&
+        currentPlayer &&
+        !currentPlayer.bankrupt &&
+        currentPlayer.jailTurns === 0
+      ) {
+        // Double roll bonus turn: return to WAIT_ROLL for SAME player (manual roll only)
+        extraTurnGrantedRef.current = false;
+        setSyncedTurnPhase('WAIT_ROLL');
+        scheduleOnlineSync(syncType, currentPlayer.id);
+        return;
       }
-    }
 
-    currentIdxRef.current = nextIndex;
-    setCurrentPlayerIndex(nextIndex);
+      extraTurnGrantedRef.current = false;
+      consecutiveDoublesRef.current = 0;
 
-    const nextPlayer = activePlayers[nextIndex];
-    if (nextPlayer && nextPlayer.jailTurns > 0 && !nextPlayer.bankrupt) {
-      if (globalEventRef.current === 'blackout') {
-        setPlayers((prev) => {
-          const next = prev.map((p) => (p.id === nextPlayer.id ? { ...p, jailTurns: 0 } : p));
-          playersRef.current = next;
-          return next;
-        });
-        addLog(t.blackoutSkipJail, 'info', nextPlayer.color);
-      } else {
-        const jailDec: PendingDecision = { kind: 'jail' };
-        pendingDecisionRef.current = jailDec;
-        setPendingDecision(jailDec);
+      const { nextIndex, wrappedRound } = findNextActivePlayerIndex(
+        currentIdxRef.current,
+        activePlayers
+      );
+      if (wrappedRound) {
+        const nextRound = roundRef.current + 1;
+        if (nextRound > maxRoundsRef.current) {
+          triggerGameOver('round_limit');
+          return;
+        }
+        roundRef.current = nextRound;
+        setRound(nextRound);
+
+        // Rotate Global Event every 5 rounds in Full Plot Twist mode
+        if (chaosModeRef.current === 'full' && shouldTriggerGlobalEvent(nextRound)) {
+          const nextEv = pickNextGlobalEvent(globalEventRef.current);
+          globalEventRef.current = nextEv;
+          setGlobalEvent(nextEv);
+          setEventBanner(nextEv);
+          soundEngine.playEventChange();
+          addLog(t.logEventChange(t.events[nextEv].name), 'gold');
+          window.setTimeout(() => setEventBanner(null), 2400);
+        }
       }
-    }
-    scheduleOnlineSync('pass_turn', currentPlayer?.id ?? 0);
-  }, [addLog, scheduleOnlineSync, t, triggerGameOver, verifyVictoryNow]);
+
+      // Immediately advance active player and transition cleanly into WAIT_ROLL
+      currentIdxRef.current = nextIndex;
+      setCurrentPlayerIndex(nextIndex);
+      setSyncedTurnPhase('WAIT_ROLL');
+
+      const nextPlayer = activePlayers[nextIndex];
+      if (nextPlayer && nextPlayer.jailTurns > 0 && !nextPlayer.bankrupt) {
+        if (globalEventRef.current === 'blackout') {
+          setPlayers((prev) => {
+            const next = prev.map((p) => (p.id === nextPlayer.id ? { ...p, jailTurns: 0 } : p));
+            playersRef.current = next;
+            return next;
+          });
+          addLog(t.blackoutSkipJail, 'info', nextPlayer.color);
+        } else {
+          const jailDec: PendingDecision = { kind: 'jail' };
+          pendingDecisionRef.current = jailDec;
+          setPendingDecision(jailDec);
+        }
+      }
+      scheduleOnlineSync(syncType, currentPlayer?.id ?? 0);
+    },
+    [
+      addLog,
+      clearBotTimer,
+      clearRemoteRollTimer,
+      scheduleOnlineSync,
+      setSyncedTurnPhase,
+      t,
+      triggerGameOver,
+      verifyVictoryNow,
+    ]
+  );
 
   const maybeOfferTakeover = useCallback(
     (playerId: number, tileIndex: number) => {
@@ -1762,6 +1826,7 @@ function GameShell() {
         }
       };
 
+      setSyncedTurnPhase('RESOLVING_TILE');
       const player = playersRef.current[playerId];
       if (!player || player.bankrupt) {
         flushRollSync(null);
@@ -1968,6 +2033,7 @@ function GameShell() {
       if (!player) return;
       const move = calculateMove(player.position, steps, globalEventRef.current);
 
+      setSyncedTurnPhase('MOVING');
       setIsMoving(true);
       for (let i = 0; i < move.path.length; i++) {
         if (runId !== runIdRef.current) return;
@@ -2007,12 +2073,15 @@ function GameShell() {
   const performDiceRoll = useCallback(
     async (forJailEscape = false) => {
       if (isRolling || isMoving || activeDebt !== null) return;
+      if (turnPhaseRef.current !== 'WAIT_ROLL') return;
       if (!forJailEscape && pendingDecision !== null) return;
       if (selectBoardMode !== 'none') return;
 
       const player = playersRef.current[currentIdxRef.current];
       if (!player || player.bankrupt) return;
 
+      clearBotTimer();
+      clearRemoteRollTimer();
       const runId = runIdRef.current;
       const d1 = 1 + Math.floor(Math.random() * 6);
       const d2 = 1 + Math.floor(Math.random() * 6);
@@ -2022,6 +2091,7 @@ function GameShell() {
       rollContextRef.current = { dice: [d1, d2], fromTile: player.position };
       diceValuesRef.current = [d1, d2];
       setSyncedDecision(null);
+      setSyncedTurnPhase('ROLLING');
       setIsRolling(true);
       setDoubleBanner('none');
       setDiceValues([d1, d2]);
@@ -2096,6 +2166,8 @@ function GameShell() {
       activeDebt,
       addLog,
       animatePawnSteps,
+      clearBotTimer,
+      clearRemoteRollTimer,
       endTurn,
       isMoving,
       isRolling,
@@ -2103,6 +2175,7 @@ function GameShell() {
       scheduleOnlineSync,
       selectBoardMode,
       setSyncedDecision,
+      setSyncedTurnPhase,
       t,
     ]
   );
@@ -2805,14 +2878,14 @@ function GameShell() {
       }
     }
     soundEngine.playTap();
-    endTurn();
+    endTurn('skip');
   }, [addLog, endTurn, getTileName, language, pendingDecision, t]);
 
   const handleAcknowledge = useCallback(() => {
     soundEngine.playTap();
     if (verifyVictoryNow()) return;
-    endTurn();
-  }, [endTurn, verifyVictoryNow]);
+    endTurn(pendingDecision?.kind === 'chaosCard' ? 'chaos_done' : 'end_turn');
+  }, [endTurn, pendingDecision, verifyVictoryNow]);
 
   const currentPlayer = players[currentPlayerIndex];
   const isOnlineMatch = lastMatchMode === 'online' && activeRoom !== null;
@@ -2833,6 +2906,7 @@ function GameShell() {
 
   const canRoll =
     screen === 'playing' &&
+    turnPhase === 'WAIT_ROLL' &&
     !isBotTurn &&
     !isTurnLockedByOther &&
     !isRolling &&
@@ -2918,10 +2992,19 @@ function GameShell() {
 
     // 2. Normal turn actions when active player is a Bot
     if (!shouldDriveBot || isRolling || isMoving || !currentPlayer) return;
+    if (turnPhase === 'ROLLING' || turnPhase === 'MOVING' || turnPhase === 'NEXT_TURN') return;
 
     const bot = currentPlayer;
     botTimerRef.current = window.setTimeout(() => {
       if (isRolling || isMoving) return;
+      if (currentIdxRef.current !== bot.id) return;
+      if (
+        turnPhaseRef.current === 'ROLLING' ||
+        turnPhaseRef.current === 'MOVING' ||
+        turnPhaseRef.current === 'NEXT_TURN'
+      ) {
+        return;
+      }
 
       // Board-selection mode safety net (never stall!)
       if (selectBoardMode === 'festival') {
@@ -3146,6 +3229,7 @@ function GameShell() {
     screen,
     selectBoardMode,
     setSyncedDecision,
+    turnPhase,
     t,
   ]);
 
@@ -3219,6 +3303,9 @@ function GameShell() {
       pendingDecisionRef.current = (st.pendingDecision as PendingDecision | null) ?? null;
       lastSyncedVersionRef.current = room.stateVersion;
       if (st.lastAction?.actionId) seenActionIdsRef.current.add(st.lastAction.actionId);
+      lastRollActionIdRef.current =
+        st.lastAction?.type === 'roll' ? st.lastAction.actionId : null;
+      clearRemoteRollTimer();
 
       setPlayers(st.players);
       setProperties(st.properties);
@@ -3236,6 +3323,7 @@ function GameShell() {
       setRollId(0);
       setIsRolling(false);
       setIsMoving(false);
+      setSyncedTurnPhase('WAIT_ROLL');
       setDoubleBanner('none');
       setHighlightTileIndex(null);
       setFloatingEvents([]);
@@ -3299,7 +3387,7 @@ function GameShell() {
       soundEngine.playTap();
       setScreen(room.status === 'finished' ? 'gameover' : 'playing');
     },
-    [clearBotTimer, clearSocialTimers, setSyncedDecision, t.logStartGame]
+    [clearBotTimer, clearRemoteRollTimer, clearSocialTimers, setSyncedDecision, setSyncedTurnPhase, t.logStartGame]
   );
 
   const ingestRemoteSocial = useCallback(
@@ -3417,6 +3505,11 @@ function GameShell() {
 
         if (shouldReplayAction(st.lastAction, seenActionIdsRef.current) && st.lastAction) {
           const act = st.lastAction;
+          const isNewRoll = shouldReplayDiceRoll(
+            act,
+            lastRollActionIdRef.current,
+            seenActionIdsRef.current
+          );
           seenActionIdsRef.current.add(act.actionId);
 
           if (act.type === 'rematch') {
@@ -3424,10 +3517,22 @@ function GameShell() {
             return;
           }
 
-          if (act.dice) {
+          // Strict anti-replay: ONLY spin remote dice on a brand new 'roll' action
+          if (isNewRoll && act.dice) {
+            lastRollActionIdRef.current = act.actionId;
+            clearRemoteRollTimer();
             setDiceValues(act.dice);
+            setIsRolling(true);
             setRollId((r) => r + 1);
             soundEngine.playDiceRoll();
+            remoteRollTimerRef.current = window.setTimeout(() => {
+              remoteRollTimerRef.current = null;
+              setIsRolling(false);
+            }, 760);
+          } else if (act.type !== 'roll') {
+            // Non-roll action (OK, buy, upgrade, skip, chaos_done, end_turn): keep dice static
+            clearRemoteRollTimer();
+            setIsRolling(false);
           }
           if (act.toTile !== undefined) {
             flashTile(act.toTile);
@@ -4172,114 +4277,143 @@ function GameShell() {
 
   const eventCopy = t.events[globalEvent];
 
+  const showCenterOverlay = Boolean(
+    (pendingDecision && currentPlayer) ||
+      selectBoardMode === 'flight' ||
+      selectBoardMode === 'bomb'
+  );
+
   const centerContent = (
-    <div className="relative z-20 flex flex-col items-center justify-center gap-2.5 w-full">
-      {isBotTurn && currentPlayer && (
-        <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-sky-300/50 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-sky-200 shadow-lg animate-pulse">
-          <span>{t.botThinking(currentPlayer.name)}</span>
-        </div>
-      )}
+    <div className="relative z-20 flex flex-col items-center justify-center gap-2.5 w-full h-full">
+      {/* Permanent Base Dice Layer — NEVER unmounted so closing modals NEVER remounts or re-spins Dice3D */}
+      <div
+        aria-hidden={showCenterOverlay}
+        className={`flex flex-col items-center justify-center gap-2.5 w-full ${
+          showCenterOverlay ? 'invisible opacity-0 pointer-events-none select-none' : 'opacity-100'
+        }`}
+      >
+        {isBotTurn && currentPlayer && (
+          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-sky-300/50 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-sky-200 shadow-lg">
+            <span>{t.turnLabel}: {currentPlayer.name}</span>
+          </div>
+        )}
 
-      {isTurnLockedByOther && !isBotTurn && currentPlayer && (
-        <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-amber-200 shadow-lg">
-          <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
-        </div>
-      )}
+        {isTurnLockedByOther && !isBotTurn && currentPlayer && (
+          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-amber-200 shadow-lg">
+            <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
+          </div>
+        )}
 
-      {pendingDecision && currentPlayer ? (
-        <div
-          className={
-            isBotTurn || isTurnLockedByOther
-              ? 'pointer-events-none select-none opacity-80 w-full flex justify-center'
-              : 'w-full flex justify-center'
-          }
-        >
-          <CenterActionOverlay
-            decision={pendingDecision}
-            player={currentPlayer}
-            players={players}
-            properties={properties}
-            globalEvent={globalEvent}
-            onBuy={handleBuyProperty}
-            onUpgrade={handleUpgradeProperty}
-            onSkip={handleSkipDecision}
-            onJailPay={handleJailPay}
-            onJailRoll={() => void performDiceRoll(true)}
-            onSelectFestivalTile={handleSelectFestivalTile}
-            onStartFlightSelect={handleStartFlightSelect}
-            onUseShield={handleUseShield}
-            onPayRentInstead={handlePayRentInstead}
-            onTakeover={handleTakeover}
-            onExecuteChaosCard={handleExecuteChaosCard}
-            onChaosSwapPosition={handleChaosSwapPosition}
-            onChaosFakeDeed={handleChaosFakeDeed}
-            onChaosFreeUpgrade={handleChaosFreeUpgrade}
-            onChaosStartBombSelect={handleChaosStartBombSelect}
-            onAcknowledge={handleAcknowledge}
+        {currentPlayer && !isBotTurn && !isTurnLockedByOther && (
+          <div className="flex items-center gap-2 rounded-full bg-black/30 border border-white/12 px-3 py-1">
+            <span
+              className="h-2.5 w-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: currentPlayer.color }}
+            />
+            <span className="text-[11px] sm:text-xs font-bold text-white whitespace-nowrap truncate max-w-[230px] sm:max-w-[260px]">
+              {isOnlineMatch ? t.onlineYourTurnBanner : `${t.turnLabel}: ${currentPlayer.name}`}
+            </span>
+          </div>
+        )}
+
+        <div className="py-1 sm:py-2">
+          <Dice3D
+            values={diceValues}
+            rollId={rollId}
+            rolling={isRolling}
+            doubleBanner={doubleBanner}
           />
         </div>
-      ) : selectBoardMode === 'flight' || selectBoardMode === 'bomb' ? (
-        <div className="rounded-2xl p-3.5 text-center bg-[#101828]/95 border border-amber-400/40 max-w-[245px] shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
-          <p className="text-xs font-bold text-amber-200">
-            {selectBoardMode === 'bomb' ? t.chaosPickBombTile : t.flightSelectHint}
-          </p>
-          <button
-            type="button"
-            disabled={isBotTurn || isTurnLockedByOther}
-            onClick={() => {
-              setSelectBoardMode('none');
-              endTurn();
-            }}
-            className="mt-2.5 rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/20 disabled:opacity-40"
-          >
-            {t.cancel}
-          </button>
-        </div>
-      ) : (
-        <>
-          {currentPlayer && !isBotTurn && !isTurnLockedByOther && (
-            <div className="flex items-center gap-2 rounded-full bg-black/30 border border-white/12 px-3 py-1">
-              <span
-                className="h-2.5 w-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: currentPlayer.color }}
-              />
-              <span className="text-[11px] sm:text-xs font-bold text-white whitespace-nowrap truncate max-w-[230px] sm:max-w-[260px]">
-                {isOnlineMatch ? t.onlineYourTurnBanner : `${t.turnLabel}: ${currentPlayer.name}`}
-              </span>
+
+        <button
+          type="button"
+          disabled={!canRoll}
+          onClick={() => void performDiceRoll(false)}
+          className={`hidden md:inline-flex gold-cta ${
+            canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
+          } items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-sm font-extrabold tracking-wide disabled:opacity-45 transition`}
+        >
+          <Dices className="h-4 w-4" />
+          <span>
+            {isBotTurn && currentPlayer
+              ? t.botThinking(currentPlayer.name)
+              : isTurnLockedByOther && currentPlayer
+                ? t.onlineWaitTurnBanner(currentPlayer.name)
+                : isRolling
+                  ? t.rolling
+                  : isMoving
+                    ? t.moving
+                    : t.rollDice}
+          </span>
+        </button>
+      </div>
+
+      {/* Overlay Layer for Tile Action / Chaos / Flight / Bomb */}
+      {showCenterOverlay && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 w-full">
+          {isBotTurn && currentPlayer && (
+            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-sky-300/50 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-sky-200 shadow-lg animate-pulse">
+              <span>{t.botThinking(currentPlayer.name)}</span>
             </div>
           )}
 
-          <div className="py-1 sm:py-2">
-            <Dice3D
-              values={diceValues}
-              rollId={rollId}
-              rolling={isRolling}
-              doubleBanner={doubleBanner}
-            />
-          </div>
+          {isTurnLockedByOther && !isBotTurn && currentPlayer && (
+            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#0d1829]/92 px-3 py-1 text-[10.5px] sm:text-xs font-bold text-amber-200 shadow-lg">
+              <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
+            </div>
+          )}
 
-          <button
-            type="button"
-            disabled={!canRoll}
-            onClick={() => void performDiceRoll(false)}
-            className={`hidden md:inline-flex gold-cta ${
-              canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
-            } items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-sm font-extrabold tracking-wide disabled:opacity-45 transition`}
-          >
-            <Dices className="h-4 w-4" />
-            <span>
-              {isBotTurn && currentPlayer
-                ? t.botThinking(currentPlayer.name)
-                : isTurnLockedByOther && currentPlayer
-                  ? t.onlineWaitTurnBanner(currentPlayer.name)
-                  : isRolling
-                    ? t.rolling
-                    : isMoving
-                      ? t.moving
-                      : t.rollDice}
-            </span>
-          </button>
-        </>
+          {pendingDecision && currentPlayer ? (
+            <div
+              className={
+                isBotTurn || isTurnLockedByOther
+                  ? 'pointer-events-none select-none opacity-80 w-full flex justify-center'
+                  : 'w-full flex justify-center'
+              }
+            >
+              <CenterActionOverlay
+                decision={pendingDecision}
+                player={currentPlayer}
+                players={players}
+                properties={properties}
+                globalEvent={globalEvent}
+                onBuy={handleBuyProperty}
+                onUpgrade={handleUpgradeProperty}
+                onSkip={handleSkipDecision}
+                onJailPay={handleJailPay}
+                onJailRoll={() => void performDiceRoll(true)}
+                onSelectFestivalTile={handleSelectFestivalTile}
+                onStartFlightSelect={handleStartFlightSelect}
+                onUseShield={handleUseShield}
+                onPayRentInstead={handlePayRentInstead}
+                onTakeover={handleTakeover}
+                onExecuteChaosCard={handleExecuteChaosCard}
+                onChaosSwapPosition={handleChaosSwapPosition}
+                onChaosFakeDeed={handleChaosFakeDeed}
+                onChaosFreeUpgrade={handleChaosFreeUpgrade}
+                onChaosStartBombSelect={handleChaosStartBombSelect}
+                onAcknowledge={handleAcknowledge}
+              />
+            </div>
+          ) : (
+            <div className="rounded-2xl p-3.5 text-center bg-[#101828]/95 border border-amber-400/40 max-w-[245px] shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
+              <p className="text-xs font-bold text-amber-200">
+                {selectBoardMode === 'bomb' ? t.chaosPickBombTile : t.flightSelectHint}
+              </p>
+              <button
+                type="button"
+                disabled={isBotTurn || isTurnLockedByOther}
+                onClick={() => {
+                  setSelectBoardMode('none');
+                  endTurn('skip');
+                }}
+                className="mt-2.5 rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/20 disabled:opacity-40"
+              >
+                {t.cancel}
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
