@@ -171,7 +171,9 @@ export function Board({
         : 'animate-shake-micro';
 
   return (
-    <div className={`relative w-full aspect-square max-w-[660px] mx-auto select-none ${shakeClass}`}>
+    <div
+      className={`relative w-full aspect-square max-w-[min(100vw,calc(100dvh-230px))] max-h-[min(100vw,calc(100dvh-230px))] lg:max-w-[660px] lg:max-h-[660px] mx-auto select-none ${shakeClass}`}
+    >
       {/* Rich Royal Board Rim */}
       <div className="relative w-full h-full grid grid-cols-8 grid-rows-8 gap-[2.5px] sm:gap-[3.5px] p-1.5 sm:p-2 rounded-2xl sm:rounded-[24px] bg-gradient-to-br from-[#1f2c44] via-[#142034] to-[#0c1424] border border-amber-200/25 shadow-[0_26px_64px_-16px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.18)]">
         {/* 28 Perimeter Tiles */}

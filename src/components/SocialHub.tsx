@@ -402,7 +402,7 @@ export function MobileChatDrawer({
       aria-label={t.chatTitle}
     >
       <div
-        className="animate-drawer-up flex flex-col h-[48dvh] min-h-[290px] w-full rounded-t-[26px] bg-[#0f172a]/90 backdrop-blur-2xl border-t border-white/20 px-4 pt-3 safe-bottom shadow-[0_-18px_50px_rgba(0,0,0,0.65)]"
+        className="animate-drawer-up flex flex-col h-[48dvh] min-h-[290px] w-full rounded-t-[26px] bg-[#0f172a]/90 backdrop-blur-2xl border-t border-white/20 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-18px_50px_rgba(0,0,0,0.65)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

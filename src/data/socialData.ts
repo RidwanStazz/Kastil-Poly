@@ -82,11 +82,18 @@ export const SOCIAL_CONSTANTS = {
 
 export const VOICE_CONSTANTS = {
   MAX_DURATION_MS: 10000,
-  MIN_DURATION_MS: 400,
+  MIN_DURATION_MS: 350,
+  TAIL_BUFFER_MS: 280,
   AUDIO_BITS_PER_SECOND: 20000,
-  MAX_DATA_URL_BYTES: 150 * 1024,
+  MAX_DATA_URL_BYTES: 195 * 1024,
   FALLBACK_PILL_MS: 7000,
-  MIME_PRIORITY: ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''] as const,
+  MIME_PRIORITY: [
+    'audio/mp4;codecs=mp4a.40.2',
+    'audio/mp4',
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    '',
+  ] as const,
 } as const;
 
 export const TRADE_CONSTANTS = {

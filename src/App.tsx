@@ -116,6 +116,7 @@ import {
   SocialHubDesktop,
 } from './components/SocialHub';
 import { VoicePTTButton } from './components/VoicePTTButton';
+import { voicePlayer, VoicePlaybackItem, VoicePlayerSnapshot } from './utils/voicePlayer';
 import { IncomingTradeModal, TradeBuilderModal } from './components/TradeModal';
 import {
   CenterActionOverlay,
@@ -207,7 +208,6 @@ function GameShell() {
   const [onlineOpening, setOnlineOpening] = useState<boolean>(false);
   const [turnStartedAt, setTurnStartedAt] = useState<number>(() => Date.now());
   const [turnRemainingSec, setTurnRemainingSec] = useState<number>(ROOM_CONSTANTS.TURN_TIMEOUT_SEC);
-  const [playingWaitingVoiceId, setPlayingWaitingVoiceId] = useState<string | null>(null);
 
   // Core game state
   const [players, setPlayers] = useState<PlayerState[]>(() =>
@@ -260,13 +260,12 @@ function GameShell() {
 
   // Part 2B Walkie-Talkie PTT & Live Trade state
   const [autoPlayVoice, setAutoPlayVoice] = useState<boolean>(true);
-  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
-  const [voiceProgress, setVoiceProgress] = useState<number>(0);
-  const [speakingPlayerId, setSpeakingPlayerId] = useState<number | null>(null);
-  const [floatingVoicePill, setFloatingVoicePill] = useState<{
-    msg: ChatMessage;
-    autoplayBlocked: boolean;
-  } | null>(null);
+  const [voiceSnap, setVoiceSnap] = useState<VoicePlayerSnapshot>(() => voicePlayer.getSnapshot());
+  const [manualVoicePill, setManualVoicePill] = useState<VoicePlaybackItem | null>(null);
+  const playingVoiceId = voiceSnap.playingId;
+  const voiceProgress = voiceSnap.progress;
+  const speakingPlayerId = voiceSnap.speakingPlayerId;
+  const playingWaitingVoiceId = voiceSnap.playingId;
   const [tradeBuilderTargetId, setTradeBuilderTargetId] = useState<number | null>(null);
   const [incomingTrade, setIncomingTrade] = useState<TradeOffer | null>(null);
   const [tradesUsedThisTurn, setTradesUsedThisTurn] = useState<number>(0);
@@ -331,7 +330,6 @@ function GameShell() {
   const voicePillTimerRef = useRef<number | null>(null);
   const tradeExpiryTimerRef = useRef<number | null>(null);
   const botTradeTimerRef = useRef<number | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const tradeIdRef = useRef<number>(1);
   const autoPlayVoiceRef = useRef<boolean>(autoPlayVoice);
   const chatMutedRef = useRef<boolean>(chatMuted);
@@ -388,19 +386,16 @@ function GameShell() {
     }
   }, []);
 
+  useEffect(() => {
+    voicePlayer.installGlobalUnlock();
+    return voicePlayer.subscribe((snap) => {
+      setVoiceSnap(snap);
+    });
+  }, []);
+
   const stopVoicePlayback = useCallback(() => {
-    if (audioRef.current) {
-      try {
-        audioRef.current.pause();
-        audioRef.current.src = '';
-      } catch {
-        // Ignore audio pause error
-      }
-      audioRef.current = null;
-    }
-    setPlayingVoiceId(null);
-    setVoiceProgress(0);
-    setSpeakingPlayerId(null);
+    voicePlayer.stopAll();
+    setManualVoicePill(null);
   }, []);
 
   const clearSocialTimers = useCallback(() => {
@@ -813,63 +808,36 @@ function GameShell() {
     soundEngine.playTap();
   }, []);
 
+  const toVoiceItem = useCallback((msg: ChatMessage): VoicePlaybackItem | null => {
+    if (!msg.audioData) return null;
+    return {
+      id: msg.id,
+      senderId: msg.senderId,
+      senderName: msg.senderName,
+      senderAvatar: msg.senderAvatar,
+      senderColor: msg.senderColor,
+      audioData: msg.audioData,
+      durationMs: msg.durationMs,
+    };
+  }, []);
+
   const playVoiceMessage = useCallback(
     (msg: ChatMessage, triggeredByAuto = false) => {
-      if (!msg.audioData) return;
-      if (playingVoiceId === msg.id && !triggeredByAuto) {
-        stopVoicePlayback();
-        setFloatingVoicePill(null);
-        return;
-      }
-
-      stopVoicePlayback();
-      const audio = new Audio(msg.audioData);
-      audioRef.current = audio;
-      setPlayingVoiceId(msg.id);
-      setSpeakingPlayerId(msg.senderId);
-      setVoiceProgress(0);
-      setFloatingVoicePill({ msg, autoplayBlocked: false });
-
+      const item = toVoiceItem(msg);
+      if (!item) return;
       if (voicePillTimerRef.current !== null) {
         window.clearTimeout(voicePillTimerRef.current);
         voicePillTimerRef.current = null;
       }
+      setManualVoicePill(null);
 
-      audio.ontimeupdate = () => {
-        if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-          setVoiceProgress(Math.min(1, audio.currentTime / audio.duration));
-        }
-      };
-
-      const finishPlayback = () => {
-        if (audioRef.current !== audio) return;
-        audioRef.current = null;
-        setPlayingVoiceId(null);
-        setVoiceProgress(0);
-        setSpeakingPlayerId(null);
-        setFloatingVoicePill((cur) => (cur?.msg.id === msg.id ? null : cur));
-      };
-
-      audio.onended = finishPlayback;
-      audio.onerror = finishPlayback;
-
-      audio.play().catch(() => {
-        // Autoplay blocked -> keep pill visible for 7s with manual Play button
-        if (audioRef.current === audio) {
-          audioRef.current = null;
-        }
-        setPlayingVoiceId(null);
-        setVoiceProgress(0);
-        setSpeakingPlayerId(msg.senderId);
-        setFloatingVoicePill({ msg, autoplayBlocked: true });
-        voicePillTimerRef.current = window.setTimeout(() => {
-          setFloatingVoicePill((cur) => (cur?.msg.id === msg.id ? null : cur));
-          setSpeakingPlayerId((cur) => (cur === msg.senderId ? null : cur));
-          voicePillTimerRef.current = null;
-        }, VOICE_CONSTANTS.FALLBACK_PILL_MS);
-      });
+      if (triggeredByAuto) {
+        voicePlayer.enqueueAutoPlay(item);
+      } else {
+        voicePlayer.toggleManualPlay(item);
+      }
     },
-    [playingVoiceId, stopVoicePlayback]
+    [toVoiceItem]
   );
 
   const handleVoiceReady = useCallback(
@@ -900,24 +868,27 @@ function GameShell() {
         setUnreadCount((c) => Math.min(99, c + 1));
       }
 
-      // Show floating Walkie-Talkie Pill and auto-play when allowed
+      const item = toVoiceItem(msg);
+      if (!item) return;
+
+      // Show floating Walkie-Talkie Pill and enqueue auto-play when allowed
       const canAuto =
         autoPlayVoiceRef.current &&
         !chatMutedRef.current &&
         !mutedPlayersRef.current.has(sender.id);
 
       if (canAuto) {
-        playVoiceMessage(msg, true);
+        voicePlayer.enqueueAutoPlay(item);
       } else {
-        setFloatingVoicePill({ msg, autoplayBlocked: true });
+        setManualVoicePill(item);
         if (voicePillTimerRef.current !== null) window.clearTimeout(voicePillTimerRef.current);
         voicePillTimerRef.current = window.setTimeout(() => {
-          setFloatingVoicePill((cur) => (cur?.msg.id === msg.id ? null : cur));
+          setManualVoicePill((cur) => (cur?.id === item.id ? null : cur));
           voicePillTimerRef.current = null;
         }, VOICE_CONSTANTS.FALLBACK_PILL_MS);
       }
     },
-    [getHumanSender, isChatVisible, playVoiceMessage, syncSocialToRoom, t.voiceMessageLabel]
+    [getHumanSender, isChatVisible, syncSocialToRoom, t.voiceMessageLabel, toVoiceItem]
   );
 
   // Live Trade handlers (Pass & Play + Bot AI)
@@ -1416,7 +1387,7 @@ function GameShell() {
       setSpeechBubbles({});
       setHitPlayerId(null);
       setCooldownNotice(false);
-      setFloatingVoicePill(null);
+      setManualVoicePill(null);
       setTradeBuilderTargetId(null);
       setIncomingTrade(null);
       setTradesUsedThisTurn(0);
@@ -3264,7 +3235,7 @@ function GameShell() {
       setSpeechBubbles({});
       setHitPlayerId(null);
       setCooldownNotice(false);
-      setFloatingVoicePill(null);
+      setManualVoicePill(null);
       setTradeBuilderTargetId(null);
       setIncomingTrade(null);
       setTradesUsedThisTurn(0);
@@ -3342,14 +3313,22 @@ function GameShell() {
           ) {
             playVoiceMessage(msg, true);
           } else if (screenRef.current === 'playing') {
-            setFloatingVoicePill({ msg, autoplayBlocked: true });
+            const voiceItem = toVoiceItem(msg);
+            if (voiceItem) {
+              setManualVoicePill(voiceItem);
+              if (voicePillTimerRef.current !== null) window.clearTimeout(voicePillTimerRef.current);
+              voicePillTimerRef.current = window.setTimeout(() => {
+                setManualVoicePill((cur) => (cur?.id === voiceItem.id ? null : cur));
+                voicePillTimerRef.current = null;
+              }, VOICE_CONSTANTS.FALLBACK_PILL_MS);
+            }
           }
         } else if (item.kind === 'quick' || item.kind === 'text') {
           addSocialMessage(senderPlayer, item.kind, item.content, item.kind === 'quick');
         }
       }
     },
-    [addSocialMessage, handleThrowItem, playVoiceMessage, t.voiceMessageLabel]
+    [addSocialMessage, handleThrowItem, playVoiceMessage, t.voiceMessageLabel, toVoiceItem]
   );
 
   const applyRemoteRoom = useCallback(
@@ -3766,7 +3745,7 @@ function GameShell() {
         setMobileChatOpen(false);
         setEmoteTrayOpen(false);
         setSocialPopoverPlayerId(null);
-        setFloatingVoicePill(null);
+        setManualVoicePill(null);
         setTradeBuilderTargetId(null);
         setIncomingTrade(null);
         setSocialToast(null);
@@ -3894,28 +3873,18 @@ function GameShell() {
     [t.voiceMessageLabel]
   );
 
-  const handleToggleWaitingVoice = useCallback(
-    (item: OnlineSocialItem) => {
-      if (!item.audioData) return;
-      if (playingWaitingVoiceId === item.id) {
-        stopVoicePlayback();
-        setPlayingWaitingVoiceId(null);
-        return;
-      }
-      stopVoicePlayback();
-      const audio = new Audio(item.audioData);
-      audioRef.current = audio;
-      setPlayingWaitingVoiceId(item.id);
-      const done = () => {
-        if (audioRef.current === audio) audioRef.current = null;
-        setPlayingWaitingVoiceId((cur) => (cur === item.id ? null : cur));
-      };
-      audio.onended = done;
-      audio.onerror = done;
-      audio.play().catch(done);
-    },
-    [playingWaitingVoiceId, stopVoicePlayback]
-  );
+  const handleToggleWaitingVoice = useCallback((item: OnlineSocialItem) => {
+    if (!item.audioData) return;
+    voicePlayer.toggleManualPlay({
+      id: item.id,
+      senderId: item.senderSlotId,
+      senderName: item.senderName,
+      senderAvatar: item.senderAvatar,
+      senderColor: item.senderColor,
+      audioData: item.audioData,
+      durationMs: item.durationMs,
+    });
+  }, []);
 
   // Deep link ?room=XXXXXX or ?autostart=1 on mount
   useEffect(() => {
@@ -4259,7 +4228,7 @@ function GameShell() {
       <div className="pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
 
       {/* Top Bar */}
-      <header className="relative z-30 safe-top flex items-center justify-between gap-2 px-3 sm:px-6 pb-2 border-b border-white/[0.08] bg-black/15 backdrop-blur-md shrink-0">
+      <header className="relative z-30 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 px-3 sm:px-6 pb-1.5 sm:pb-2 border-b border-white/[0.08] bg-black/15 backdrop-blur-md shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -4435,7 +4404,7 @@ function GameShell() {
       </div>
 
       {/* Main Arena */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-2 sm:px-4 lg:px-6 py-2 lg:py-4 overflow-y-auto">
+      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-2 sm:px-4 lg:px-6 py-1 sm:py-2 lg:py-4 overflow-hidden">
         {/* Cinematic Global Event Banner */}
         {eventBanner && (
           <div
@@ -4615,7 +4584,7 @@ function GameShell() {
       </main>
 
       {/* Mobile Bottom Thumb Dock (Adaptive by Game Mode) */}
-      <div className="relative z-30 md:hidden safe-bottom px-3 pt-2 border-t border-white/[0.08] bg-[#0b101d]/85 backdrop-blur-xl shrink-0">
+      <div className="relative z-30 md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 pt-2 border-t border-white/[0.08] bg-[#0b101d]/85 backdrop-blur-xl shrink-0">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -4761,53 +4730,81 @@ function GameShell() {
         <ThrowableLayer events={throwEvents} onImpact={handleThrowableImpact} />
       )}
 
-      {/* Floating Walkie-Talkie Speaking Pill */}
-      {lastMatchMode === 'online' && floatingVoicePill && (
+      {/* Floating Walkie-Talkie Speaking / iOS Unlock Pill */}
+      {lastMatchMode === 'online' && voiceSnap.blockedItem && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2.5 rounded-full border border-amber-300/55 bg-[#0f172a]/92 px-3.5 py-2 backdrop-blur-2xl shadow-[0_12px_36px_rgba(245,196,81,0.35)] max-w-[92vw]"
+          className="fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full border border-amber-300/75 bg-[#0f172a]/95 px-2.5 py-1.5 backdrop-blur-2xl shadow-[0_12px_38px_rgba(245,196,81,0.45)] max-w-[94vw]"
         >
-          <span
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/80 text-xs animate-speaking-ring"
-            style={{ backgroundColor: floatingVoicePill.msg.senderColor }}
+          <button
+            type="button"
+            onClick={() => voicePlayer.unlockAndResumeQueue()}
+            className="gold-cta gold-cta-shimmer flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap"
           >
-            {floatingVoicePill.msg.senderAvatar}
-          </span>
-          <span className="truncate text-xs font-extrabold text-white">
-            {t.voiceSpeaking(
-              floatingVoicePill.msg.senderName,
-              Math.max(1, Math.round((floatingVoicePill.msg.durationMs ?? 1000) / 1000))
-            )}
-          </span>
-          {floatingVoicePill.autoplayBlocked ? (
-            <button
-              type="button"
-              onClick={() => playVoiceMessage(floatingVoicePill.msg, false)}
-              className="gold-cta shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold"
-            >
-              <span>{t.voicePlayBtn}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                stopVoicePlayback();
-                setFloatingVoicePill(null);
-              }}
-              aria-label={t.voiceStopBtn}
-              className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-white/25"
-            >
-              {playingVoiceId === floatingVoicePill.msg.id ? (
-                <Pause className="h-3 w-3" />
-              ) : (
-                <Play className="h-3 w-3" />
-              )}
-              <span>{t.voiceStopBtn}</span>
-            </button>
-          )}
+            <span>{t.voiceTapEnableBtn}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => stopVoicePlayback()}
+            aria-label={t.close}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
+
+      {lastMatchMode === 'online' &&
+        !voiceSnap.blockedItem &&
+        (voiceSnap.activeItem || manualVoicePill) &&
+        (() => {
+          const pillItem = voiceSnap.activeItem ?? manualVoicePill!;
+          const isActivelyPlaying = voiceSnap.playingId === pillItem.id;
+          return (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed left-1/2 top-16 z-40 -translate-x-1/2 flex items-center gap-2.5 rounded-full border border-amber-300/55 bg-[#0f172a]/92 px-3.5 py-2 backdrop-blur-2xl shadow-[0_12px_36px_rgba(245,196,81,0.35)] max-w-[92vw]"
+            >
+              <span
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/80 text-xs animate-speaking-ring"
+                style={{ backgroundColor: pillItem.senderColor }}
+              >
+                {pillItem.senderAvatar}
+              </span>
+              <span className="truncate text-xs font-extrabold text-white">
+                {t.voiceSpeaking(
+                  pillItem.senderName,
+                  Math.max(1, Math.round((pillItem.durationMs ?? 1000) / 1000))
+                )}
+              </span>
+              {!isActivelyPlaying ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualVoicePill(null);
+                    voicePlayer.toggleManualPlay(pillItem);
+                  }}
+                  className="gold-cta shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold"
+                >
+                  <Play className="h-3 w-3" />
+                  <span>{t.voicePlayBtn}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => stopVoicePlayback()}
+                  aria-label={t.voiceStopBtn}
+                  className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-white/25"
+                >
+                  <Pause className="h-3 w-3" />
+                  <span>{t.voiceStopBtn}</span>
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
       {/* Compact Friendly Toast (PTT & Trade Notices) */}
       {socialToast && (
@@ -4944,7 +4941,7 @@ function GameShell() {
                   setMobileChatOpen(false);
                   setEmoteTrayOpen(false);
                   setSocialPopoverPlayerId(null);
-                  setFloatingVoicePill(null);
+                  setManualVoicePill(null);
                   setTradeBuilderTargetId(null);
                   setIncomingTrade(null);
                   setSocialToast(null);
@@ -4984,7 +4981,7 @@ function GameShell() {
             setMobileChatOpen(false);
             setEmoteTrayOpen(false);
             setSocialPopoverPlayerId(null);
-            setFloatingVoicePill(null);
+            setManualVoicePill(null);
             setTradeBuilderTargetId(null);
             setIncomingTrade(null);
             setSocialToast(null);

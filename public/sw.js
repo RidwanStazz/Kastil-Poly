@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kastil-poly-v1';
+const CACHE_NAME = 'kastil-poly-v2';
 const CORE_ASSETS = [
   '/',
   '/index.html',

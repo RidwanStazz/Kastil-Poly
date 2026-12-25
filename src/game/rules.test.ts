@@ -340,7 +340,14 @@ import {
   getPropertyInvestedValue,
   getTradeableProperties,
 } from './trade';
-import { formatVoiceDuration, selectSupportedAudioMime } from '../utils/voiceRecorder';
+import {
+  chooseWavEncodingParams,
+  encodePcmToWavBuffer,
+  formatVoiceDuration,
+  selectSupportedAudioMime,
+} from '../utils/voiceRecorder';
+import { VOICE_QUEUE_GAP_MS, VoiceQueueManager } from '../utils/voicePlayer';
+import { VOICE_CONSTANTS } from '../data/socialData';
 
 test('trade helpers exclude Lv.4 Landmarks and calculate invested property value', () => {
   const props = createInitialProperties();
@@ -477,6 +484,12 @@ test('evaluateBotTradeOffer enforces empty reject, 95% fair threshold, 1.6x self
 });
 
 test('selectSupportedAudioMime follows strict cross-device priority', () => {
+  assert.equal(
+    selectSupportedAudioMime(
+      (m) => m === 'audio/mp4;codecs=mp4a.40.2' || m === 'audio/mp4' || m === 'audio/webm'
+    ),
+    'audio/mp4;codecs=mp4a.40.2'
+  );
   assert.equal(
     selectSupportedAudioMime((m) => m === 'audio/mp4' || m === 'audio/webm'),
     'audio/mp4'
@@ -807,7 +820,7 @@ test('PWA manifest, service worker /api/ bypass, and PNG icons are configured', 
   );
 
   const swCode = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v1'"));
+  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v2'"));
   assert.ok(swCode.includes("'/api/'"));
 
   const png192 = fs.readFileSync(path.join(root, 'public/icon-192.png'));
@@ -817,6 +830,59 @@ test('PWA manifest, service worker /api/ bypass, and PNG icons are configured', 
   assert.deepEqual([...png512.subarray(0, 4)], [137, 80, 78, 71]);
 });
 
+test('VoiceQueueManager maintains FIFO playback order, dedupes, and supports prependFront', () => {
+  const q = new VoiceQueueManager<{ id: string }>();
+  assert.equal(VOICE_QUEUE_GAP_MS, 150);
+  assert.equal(q.enqueue({ id: 'v1' }), true);
+  assert.equal(q.enqueue({ id: 'v1' }), false); // dedupe queued
+  assert.equal(q.enqueue({ id: 'v2' }), true);
+  assert.equal(q.enqueue({ id: 'v3' }), true);
+  assert.equal(q.size(), 3);
 
+  const first = q.shiftNext();
+  assert.equal(first?.id, 'v1');
+  assert.equal(q.getCurrent()?.id, 'v1');
+  assert.equal(q.enqueue({ id: 'v1' }), false); // dedupe currently playing
 
+  // Prepend blocked item back to front without losing queued items behind it
+  q.prependFront({ id: 'v1' });
+  assert.equal(q.getCurrent(), null);
+  assert.equal(q.peek()?.id, 'v1');
+  assert.equal(q.size(), 3);
 
+  assert.equal(q.shiftNext()?.id, 'v1');
+  q.finishCurrent();
+  assert.equal(q.shiftNext()?.id, 'v2');
+  q.finishCurrent();
+  assert.equal(q.shiftNext()?.id, 'v3');
+  q.clear();
+  assert.equal(q.getCurrent(), null);
+  assert.equal(q.size(), 0);
+});
+
+test('iOS PTT constants and lightweight Mono WAV encoder stay within payload limits', () => {
+  assert.equal(VOICE_CONSTANTS.MIN_DURATION_MS, 350);
+  assert.equal(VOICE_CONSTANTS.TAIL_BUFFER_MS, 280);
+
+  // 2s clip fits cleanly at 16kHz 16-bit
+  assert.deepEqual(chooseWavEncodingParams(2), { sampleRate: 16000, bitDepth: 16 });
+  // 5s clip steps down to 12kHz 16-bit
+  assert.deepEqual(chooseWavEncodingParams(5), { sampleRate: 12000, bitDepth: 16 });
+  // 10s clip steps down to 12kHz 8-bit (< 195 KB base64)
+  assert.deepEqual(chooseWavEncodingParams(10), { sampleRate: 12000, bitDepth: 8 });
+
+  const samples = new Float32Array([0, 0.5, -0.5, 1, -1]);
+  const wav16 = encodePcmToWavBuffer(samples, 16000, 16);
+  const view16 = new DataView(wav16);
+  assert.equal(wav16.byteLength, 44 + samples.length * 2);
+  assert.equal(String.fromCharCode(view16.getUint8(0), view16.getUint8(1), view16.getUint8(2), view16.getUint8(3)), 'RIFF');
+  assert.equal(String.fromCharCode(view16.getUint8(8), view16.getUint8(9), view16.getUint8(10), view16.getUint8(11)), 'WAVE');
+  assert.equal(view16.getUint16(22, true), 1); // mono
+  assert.equal(view16.getUint32(24, true), 16000);
+  assert.equal(view16.getUint16(34, true), 16);
+
+  const wav8 = encodePcmToWavBuffer(samples, 12000, 8);
+  const view8 = new DataView(wav8);
+  assert.equal(wav8.byteLength, 44 + samples.length);
+  assert.equal(view8.getUint16(34, true), 8);
+});
