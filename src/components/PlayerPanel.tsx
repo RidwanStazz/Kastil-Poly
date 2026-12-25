@@ -30,6 +30,7 @@ interface PlayerPanelProps {
   mutedPlayerIds?: Set<number>;
   localPlayerId?: number;
   speakingPlayerId?: number | null;
+  compactSide?: boolean;
   onPlayerClick?: (playerId: number) => void;
 }
 
@@ -44,6 +45,7 @@ export function PlayerPanel({
   mutedPlayerIds,
   localPlayerId,
   speakingPlayerId,
+  compactSide = false,
   onPlayerClick,
 }: PlayerPanelProps) {
   const { language, t } = useLanguage();
@@ -206,10 +208,10 @@ export function PlayerPanel({
     );
   }
 
-  const compactDesktop = players.length >= 5;
+  const compactDesktop = compactSide || players.length >= 5;
 
   return (
-    <div className={`flex flex-col ${compactDesktop ? 'gap-2' : 'gap-2.5'} w-full`}>
+    <div className={`flex flex-col ${compactSide ? 'gap-1.5' : compactDesktop ? 'gap-2' : 'gap-2.5'} w-full`}>
       {players.map((player) => {
         const active = player.id === currentPlayerIndex && !player.bankrupt;
         const ownedIndices = getOwnedPropertyIndices(player.id, properties);
@@ -221,10 +223,10 @@ export function PlayerPanel({
         const canInteract = Boolean(onPlayerClick && !player.bankrupt && player.id !== localPlayerId);
 
         const cardClasses = [
-          `relative w-full text-left rounded-2xl ${compactDesktop ? 'p-2.5' : 'p-3'} border-2 transition-all duration-200`,
+          `relative w-full min-w-0 text-left rounded-2xl ${compactSide ? 'px-2 py-1.5' : compactDesktop ? 'p-2.5' : 'p-3'} border-2 transition-all duration-200`,
           active
-            ? 'bg-gradient-to-b from-[#38bdf8] via-[#0284c7] to-[#0369a1] border-[#fde047] shadow-[0_5px_0_#075985,0_0_20px_rgba(253,224,71,0.45)]'
-            : 'bg-gradient-to-b from-[#1f7bb8] via-[#135c91] to-[#0e426c] border-[#93c5fd]/70 shadow-[0_4px_0_#082f49]',
+            ? 'bg-gradient-to-b from-[#38bdf8] via-[#0284c7] to-[#0369a1] border-[#fde047] shadow-[0_3px_0_#075985,0_0_16px_rgba(253,224,71,0.45)]'
+            : 'bg-gradient-to-b from-[#1f7bb8] via-[#135c91] to-[#0e426c] border-[#93c5fd]/70 shadow-[0_3px_0_#082f49]',
           player.bankrupt ? 'opacity-45 grayscale' : '',
           isHit ? 'animate-avatar-hit ring-2 ring-rose-400' : '',
           canInteract ? 'cursor-pointer hover:brightness-105 active:scale-[0.985]' : '',
@@ -258,12 +260,12 @@ export function PlayerPanel({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+            {compactSide ? (
+              <div className="flex items-center gap-2 min-w-0 w-full">
                 <span
                   data-player-avatar={player.id}
-                  className={`flex ${compactDesktop ? 'h-9 w-9' : 'h-11 w-11'} shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-md ${
-                    active ? 'border-[#fde047]' : 'border-white'
+                  className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-md ${
+                    active ? 'border-[#fde047] ring-1 ring-yellow-200/80' : 'border-white'
                   } ${speakingPlayerId === player.id ? 'animate-speaking-ring ring-2 ring-yellow-300' : ''}`}
                   style={{
                     background: `radial-gradient(circle at 30% 25%, #fffef5, ${player.lightColor} 45%, ${player.color} 95%)`,
@@ -272,63 +274,127 @@ export function PlayerPanel({
                   <CharacterToken3D
                     avatar={player.avatar}
                     playerColor={player.color}
-                    size={compactDesktop ? 'xs' : 'sm'}
+                    size="xs"
                     portraitOnly
                     showPedestal={false}
                   />
                 </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <span className={`truncate ${compactDesktop ? 'text-xs' : 'text-sm'} font-black text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]`}>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className="truncate text-[11.5px] font-black text-white leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
                       {player.name}
                     </span>
                     {player.isBot && <Bot className="h-3 w-3 shrink-0 text-sky-200" />}
                     {isMuted && (
-                      <span
-                        className="inline-flex items-center gap-0.5 rounded bg-rose-600/80 px-1 py-[1px] text-[9px] font-bold text-white"
-                        title={t.mutedTag}
-                      >
-                        <VolumeX className="h-2.5 w-2.5" />
-                      </span>
+                      <VolumeX className="h-2.5 w-2.5 shrink-0 text-rose-200" aria-label={t.mutedTag} />
                     )}
                     {active && (
-                      <span className="rounded-full bg-[#fde047] px-1.5 py-[1px] text-[8.5px] font-black text-amber-950 whitespace-nowrap shadow-sm">
-                        {t.turnLabel}
-                      </span>
+                      <span
+                        className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#fde047] ring-2 ring-amber-900/40"
+                        title={t.turnLabel}
+                        aria-label={t.turnLabel}
+                      />
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-sky-100/90">
+
+                  <div className="mt-0.5 flex items-center justify-between gap-1 min-w-0">
                     {player.bankrupt ? (
-                      <span className="font-black text-rose-200">{t.bankrupt}</span>
-                    ) : player.jailTurns > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-yellow-200">
-                        <Lock className="h-3 w-3" />
-                        {t.inJail} · {player.jailTurns}
-                      </span>
+                      <span className="text-[10px] font-black text-rose-200 truncate">{t.bankrupt}</span>
                     ) : (
-                      <span>
-                        {ownedIndices.length} {t.propertiesCount}
-                      </span>
-                    )}
-                    {player.shields > 0 && !player.bankrupt && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/25 border border-emerald-200/60 px-1.5 py-[1px] text-[10px] font-black text-emerald-100">
-                        <Shield className="h-2.5 w-2.5" />
-                        {player.shields}
-                      </span>
+                      <>
+                        <span className="inline-flex items-center rounded-md border border-white/20 bg-slate-950/40 px-1.5 py-[1px] shrink-0">
+                          <AnimatedNumber
+                            value={player.cash}
+                            className="text-[11px] font-black text-[#fef08a] leading-none drop-shadow-[0_1px_0_rgba(0,0,0,0.8)] tabular-nums"
+                          />
+                        </span>
+                        <span className="flex items-center gap-1 text-[9.5px] font-bold text-sky-100/90 leading-none shrink-0 tabular-nums">
+                          {player.jailTurns > 0 ? (
+                            <Lock className="h-2.5 w-2.5 text-yellow-200" />
+                          ) : (
+                            <span>{ownedIndices.length}</span>
+                          )}
+                          {player.shields > 0 && <Shield className="h-2.5 w-2.5 text-emerald-300" />}
+                        </span>
+                      </>
                     )}
                   </div>
                 </div>
               </div>
-
-              {!player.bankrupt && (
-                <div className="rounded-xl border border-white/25 bg-slate-950/35 px-2.5 py-1 shadow-inner shrink-0">
-                  <AnimatedNumber
-                    value={player.cash}
-                    className="text-sm sm:text-base font-black text-[#fef08a] drop-shadow-[0_1px_0_rgba(0,0,0,0.8)]"
-                  />
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    data-player-avatar={player.id}
+                    className={`flex ${compactDesktop ? 'h-9 w-9' : 'h-11 w-11'} shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-md ${
+                      active ? 'border-[#fde047]' : 'border-white'
+                    } ${speakingPlayerId === player.id ? 'animate-speaking-ring ring-2 ring-yellow-300' : ''}`}
+                    style={{
+                      background: `radial-gradient(circle at 30% 25%, #fffef5, ${player.lightColor} 45%, ${player.color} 95%)`,
+                    }}
+                  >
+                    <CharacterToken3D
+                      avatar={player.avatar}
+                      playerColor={player.color}
+                      size={compactDesktop ? 'xs' : 'sm'}
+                      portraitOnly
+                      showPedestal={false}
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1">
+                      <span className={`truncate ${compactDesktop ? 'text-xs' : 'text-sm'} font-black text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]`}>
+                        {player.name}
+                      </span>
+                      {player.isBot && <Bot className="h-3 w-3 shrink-0 text-sky-200" />}
+                      {isMuted && (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded bg-rose-600/80 px-1 py-[1px] text-[9px] font-bold text-white"
+                          title={t.mutedTag}
+                        >
+                          <VolumeX className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                      {active && (
+                        <span className="rounded-full bg-[#fde047] px-1.5 py-[1px] text-[8.5px] font-black text-amber-950 whitespace-nowrap shadow-sm">
+                          {t.turnLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-sky-100/90">
+                      {player.bankrupt ? (
+                        <span className="font-black text-rose-200">{t.bankrupt}</span>
+                      ) : player.jailTurns > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-yellow-200">
+                          <Lock className="h-3 w-3" />
+                          {t.inJail} · {player.jailTurns}
+                        </span>
+                      ) : (
+                        <span>
+                          {ownedIndices.length} {t.propertiesCount}
+                        </span>
+                      )}
+                      {player.shields > 0 && !player.bankrupt && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/25 border border-emerald-200/60 px-1.5 py-[1px] text-[10px] font-black text-emerald-100">
+                          <Shield className="h-2.5 w-2.5" />
+                          {player.shields}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
+
+                {!player.bankrupt && (
+                  <div className="rounded-xl border border-white/25 bg-slate-950/35 px-2.5 py-1 shadow-inner shrink-0">
+                    <AnimatedNumber
+                      value={player.cash}
+                      className="text-sm sm:text-base font-black text-[#fef08a] drop-shadow-[0_1px_0_rgba(0,0,0,0.8)]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {nearWin && (
               <div className="mt-2 inline-flex items-center gap-1 rounded-full border border-yellow-200 bg-orange-500/90 px-2 py-0.5 text-[10px] font-black text-white shadow animate-pulse">
@@ -337,7 +403,7 @@ export function PlayerPanel({
               </div>
             )}
 
-            {!player.bankrupt && (
+            {!player.bankrupt && !compactSide && (
               <div className="mt-2.5 flex items-center justify-between gap-1 pt-2 border-t border-white/20">
                 {COLOR_GROUP_ORDER.map((groupId) => {
                   const group = COLOR_GROUPS[groupId];

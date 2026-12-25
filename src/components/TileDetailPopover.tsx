@@ -86,43 +86,44 @@ export function TileDetailPopover({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={tileCopy.name}
     >
       <div
-        className="arcade-modal relative w-full max-w-[355px] rounded-[28px] overflow-hidden"
+        className="arcade-modal relative flex flex-col w-full max-w-[360px] max-h-[90dvh] rounded-[28px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {isProperty && colorMeta ? (
-          <div className="h-3 w-full border-b border-black/15" style={{ backgroundColor: colorMeta.hex }} />
+          <div className="h-3 w-full shrink-0 border-b border-black/15" style={{ backgroundColor: colorMeta.hex }} />
         ) : (
-          <div className="h-2.5 w-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-400" />
+          <div className="h-2.5 w-full shrink-0 bg-gradient-to-r from-sky-400 via-amber-400 to-rose-400" />
         )}
 
-        <div className="p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              {isProperty && colorMeta && (
-                <p className="text-[11px] font-black tracking-wide uppercase" style={{ color: colorMeta.hex }}>
-                  {colorMeta.label}
-                </p>
-              )}
-              <h2 className="text-xl font-black text-[#3b2109] tracking-tight">
-                {special ? special.title : tileCopy.name}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t.close}
-              className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full shrink-0"
-            >
-              <X className="h-4 w-4" />
-            </button>
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 pt-4 pb-2.5 shrink-0">
+          <div className="min-w-0">
+            {isProperty && colorMeta && (
+              <p className="text-[11px] font-black tracking-wide uppercase" style={{ color: colorMeta.hex }}>
+                {colorMeta.label}
+              </p>
+            )}
+            <h2 className="text-lg sm:text-xl font-black text-[#3b2109] tracking-tight leading-snug break-words">
+              {special ? special.title : tileCopy.name}
+            </h2>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.close}
+            className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll px-4 sm:px-5 pb-5">
 
           {bomb && (
             <div className="mt-3 flex items-center gap-2 rounded-xl bg-orange-100 border-2 border-orange-500/70 px-3 py-2 text-xs font-black text-orange-900">

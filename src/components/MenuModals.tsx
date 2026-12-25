@@ -69,16 +69,17 @@ export function AboutMarkOneModal({ onClose }: AboutMarkOneModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.aboutTitle}
     >
       <div
-        className="arcade-modal w-full max-w-[360px] rounded-3xl p-6 text-center"
+        className="arcade-modal flex flex-col w-full max-w-[360px] max-h-[90dvh] rounded-3xl p-5 sm:p-6 text-center overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll pr-0.5">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-amber-700/40 bg-gradient-to-br from-yellow-200 to-amber-400 shadow">
           <svg viewBox="0 0 64 64" className="h-9 w-9" fill="none" aria-hidden="true">
             <path
@@ -101,10 +102,11 @@ export function AboutMarkOneModal({ onClose }: AboutMarkOneModalProps) {
         >
           {t.versionLabel}
         </button>
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="arcade-btn arcade-btn-gold mt-3 w-full rounded-2xl py-2.5 text-sm font-black"
+          className="arcade-btn arcade-btn-gold mt-3 w-full rounded-2xl py-2.5 text-sm font-black shrink-0"
         >
           {t.close}
         </button>
@@ -112,17 +114,17 @@ export function AboutMarkOneModal({ onClose }: AboutMarkOneModalProps) {
 
       {serverModalOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-3 sm:p-4 overflow-y-auto"
           onClick={() => setServerModalOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label={t.serverUrlTitle}
         >
           <div
-            className="arcade-modal w-full max-w-[360px] rounded-3xl p-5 space-y-3"
+            className="arcade-modal flex flex-col w-full max-w-[360px] max-h-[90dvh] rounded-3xl p-5 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between shrink-0 mb-3">
               <h3 className="text-base font-black text-[#43230a]">{t.serverUrlTitle}</h3>
               <button
                 type="button"
@@ -133,25 +135,27 @@ export function AboutMarkOneModal({ onClose }: AboutMarkOneModalProps) {
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div>
-              <label className="block text-[11px] font-black text-[#6a3f15] mb-1">
-                {t.serverUrlLabel}
-              </label>
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder={t.serverUrlPlaceholder}
-                className="w-full rounded-xl bg-white border-2 border-[#d4a65a] px-3 py-2 text-xs font-bold text-[#3b2109] placeholder:text-[#a88255] focus:outline-none focus:border-amber-600"
-              />
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll space-y-3">
+              <div>
+                <label className="block text-[11px] font-black text-[#6a3f15] mb-1">
+                  {t.serverUrlLabel}
+                </label>
+                <input
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder={t.serverUrlPlaceholder}
+                  className="w-full rounded-xl bg-white border-2 border-[#d4a65a] px-3 py-2 text-xs font-bold text-[#3b2109] placeholder:text-[#a88255] focus:outline-none focus:border-amber-600"
+                />
+              </div>
+              {urlError && (
+                <div className="text-[11px] font-bold text-rose-700">{urlError}</div>
+              )}
+              {urlFeedback && (
+                <div className="text-[11px] font-bold text-emerald-700">{urlFeedback}</div>
+              )}
             </div>
-            {urlError && (
-              <div className="text-[11px] font-bold text-rose-700">{urlError}</div>
-            )}
-            {urlFeedback && (
-              <div className="text-[11px] font-bold text-emerald-700">{urlFeedback}</div>
-            )}
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2 pt-3 shrink-0">
               <button
                 type="button"
                 onClick={handleResetServerUrl}
@@ -184,14 +188,14 @@ export function RulesChaosModal({ onClose }: RulesChaosModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.rulesModalTitle}
     >
       <div
-        className="arcade-modal flex flex-col w-full max-w-[440px] max-h-[85dvh] rounded-3xl p-4 sm:p-5"
+        className="arcade-modal flex flex-col w-full max-w-[440px] max-h-[90dvh] rounded-3xl p-4 sm:p-5 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
@@ -229,7 +233,7 @@ export function RulesChaosModal({ onClose }: RulesChaosModalProps) {
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pr-1 pb-2 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll pr-1 pb-2 space-y-3">
           {tab === 'guide' ? (
             <>
               <div className="arcade-card h-auto rounded-2xl px-3.5 pt-3.5 pb-4">
@@ -343,14 +347,14 @@ export function MatchSetupModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'bot' ? t.setupBotTitle : t.setupLocalTitle}
     >
       <div
-        className="arcade-modal flex flex-col w-full max-w-[460px] max-h-[85dvh] rounded-[28px] p-4 sm:p-5"
+        className="arcade-modal flex flex-col w-full max-w-[460px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2 mb-3 shrink-0">
@@ -375,7 +379,7 @@ export function MatchSetupModal({
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pr-1 pb-2 space-y-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll pr-1 pb-2 space-y-3.5">
           {/* Player Count 2 | 3 | 4 | 5 | 6 */}
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-black text-[#4a2b10]">

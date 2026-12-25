@@ -50,7 +50,7 @@ export function ActivityLog({ entries, embedded = false }: ActivityLogProps) {
     return (
       <div className="flex flex-col gap-2.5 flex-1 min-h-0">
         {logItems}
-        <div className="rounded-xl bg-[#fff8e6] border-2 border-[#dfc185] p-2.5 shrink-0">
+        <div className="rounded-xl bg-[#fff8e6] border-2 border-[#dfc185] p-2.5 shrink-0 [@media(max-height:540px)]:hidden">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-black text-[#43230a]">
             <Info className="h-3 w-3 text-sky-600" />
             <span>{t.quickRules}</span>

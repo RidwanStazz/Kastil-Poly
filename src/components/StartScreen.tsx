@@ -23,6 +23,7 @@ import { useBackCloser } from '../context/BackHandlerContext';
 import { useLanguage } from '../context/LanguageContext';
 import { BOARD_THEMES, useTheme } from '../context/ThemeContext';
 import { usePWAInstall } from '../utils/pwaInstall';
+import { useViewportLayout } from '../hooks/useViewportLayout';
 import { ArcadeWorldBackdrop } from './BoardAtmosphere';
 import { CharacterToken3D } from './CharacterToken3D';
 import { KastilPolyLogo } from './KastilPolyLogo';
@@ -84,6 +85,7 @@ export function StartScreen({
   const [themeOpen, setThemeOpen] = useState(false);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const { canInstall, triggerInstall } = usePWAInstall();
+  const { isCompactLandscapeMenu } = useViewportLayout();
 
   useBackCloser(Boolean(setupMode), () => setSetupMode(null), 'menu-setup-modal');
   useBackCloser(rulesOpen, () => setRulesOpen(false), 'menu-rules-modal');
@@ -104,12 +106,12 @@ export function StartScreen({
     PLAYER_AVATARS.find((a) => a.id === user?.avatar_id)?.emoji ?? '👑';
 
   return (
-    <div className="relative h-[100dvh] w-full flex flex-col justify-between px-3.5 sm:px-6 safe-top safe-bottom overflow-hidden">
+    <div className="relative min-h-[100dvh] h-[100dvh] w-full flex flex-col justify-between px-3.5 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden thin-scroll">
       {/* Vibrant Festive Sky/World Background */}
       <ArcadeWorldBackdrop themeId={themeId} fxQuality="full" />
 
       {/* Top Utility Bar */}
-      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 max-w-2xl w-full mx-auto shrink-0">
+      <header className={`relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 ${isCompactLandscapeMenu ? 'pt-0 max-w-4xl' : 'pt-1 sm:pt-1.5 max-w-2xl'} w-full mx-auto shrink-0`}>
         {/* Mini Profile Pill */}
         <button
           type="button"
@@ -200,15 +202,15 @@ export function StartScreen({
       </header>
 
       {/* Main Festive Arcade Lobby */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col justify-center items-center max-w-2xl w-full mx-auto py-1 sm:py-2">
+      <main className={`relative z-10 flex-1 flex flex-col justify-center items-center ${isCompactLandscapeMenu ? 'max-w-4xl py-2' : 'max-w-2xl py-2 sm:py-3'} w-full mx-auto`}>
         {/* Big Golden 3D Crowned Logo */}
-        <div className="mb-2 sm:mb-4 flex flex-col items-center shrink-0">
-          <KastilPolyLogo size="lg" showByline />
+        <div className={`${isCompactLandscapeMenu ? 'mb-2 scale-90 origin-center' : 'mb-2 sm:mb-4'} flex flex-col items-center shrink-0`}>
+          <KastilPolyLogo size={isCompactLandscapeMenu ? 'md' : 'lg'} showByline />
         </div>
 
-        <div className="flex flex-col gap-2.5 sm:gap-3.5 w-full">
+        <div className={isCompactLandscapeMenu ? 'grid grid-cols-12 gap-3 w-full items-stretch' : 'flex flex-col gap-2.5 sm:gap-3.5 w-full'}>
           {/* Row 1: Hero Card — Mabar Online */}
-          <div className="relative overflow-hidden rounded-[26px] border-[3px] border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] via-[#0284c7] to-[#0369a1] p-3.5 sm:p-5 shadow-[0_7px_0_#082f49,0_18px_36px_-10px_rgba(15,23,42,0.45),inset_0_3px_0_rgba(255,255,255,0.5)]">
+          <div className={`relative overflow-hidden rounded-[26px] border-[3px] border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] via-[#0284c7] to-[#0369a1] ${isCompactLandscapeMenu ? 'col-span-12 p-3.5 sm:p-4' : 'p-3.5 sm:p-5'} shadow-[0_7px_0_#082f49,0_18px_36px_-10px_rgba(15,23,42,0.45),inset_0_3px_0_rgba(255,255,255,0.5)]`}>
             <Globe
               aria-hidden="true"
               className="pointer-events-none absolute -right-6 -bottom-6 h-28 w-28 sm:h-36 sm:w-36 text-white opacity-[0.10]"
@@ -261,11 +263,11 @@ export function StartScreen({
           </div>
 
           {/* Row 2: Active Playable Modes (2-col Chunky 3D Arcade Bento Cards) */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+          <div className={isCompactLandscapeMenu ? 'col-span-6 grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 gap-2.5 sm:gap-3.5'}>
             <button
               type="button"
               onClick={() => setSetupMode('bot')}
-              className="arcade-btn arcade-btn-gold overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[118px] sm:min-h-[144px] w-full"
+              className={`arcade-btn arcade-btn-gold overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 ${isCompactLandscapeMenu ? 'min-h-[112px]' : 'min-h-[118px] sm:min-h-[144px]'} w-full`}
             >
               <Bot
                 aria-hidden="true"
@@ -298,7 +300,7 @@ export function StartScreen({
             <button
               type="button"
               onClick={() => setSetupMode('local')}
-              className="arcade-btn arcade-btn-emerald overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[118px] sm:min-h-[144px] w-full"
+              className={`arcade-btn arcade-btn-emerald overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 ${isCompactLandscapeMenu ? 'min-h-[112px]' : 'min-h-[118px] sm:min-h-[144px]'} w-full`}
             >
               <Dices
                 aria-hidden="true"
@@ -330,11 +332,11 @@ export function StartScreen({
           </div>
 
           {/* Row 3: Rules & Profile (Warm Cream Chunky Bento Cards) */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+          <div className={isCompactLandscapeMenu ? 'col-span-6 grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 gap-2.5 sm:gap-3.5'}>
             <button
               type="button"
               onClick={() => setRulesOpen(true)}
-              className="arcade-btn arcade-btn-cream overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[106px] sm:min-h-[128px] w-full"
+              className={`arcade-btn arcade-btn-cream overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 ${isCompactLandscapeMenu ? 'min-h-[112px]' : 'min-h-[106px] sm:min-h-[128px]'} w-full`}
             >
               <Zap
                 aria-hidden="true"
@@ -367,7 +369,7 @@ export function StartScreen({
             <button
               type="button"
               onClick={() => setProfileOpen(true)}
-              className="arcade-btn arcade-btn-cream overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 min-h-[106px] sm:min-h-[128px] w-full"
+              className={`arcade-btn arcade-btn-cream overflow-hidden flex flex-col justify-between text-left rounded-[22px] p-3 sm:p-4 ${isCompactLandscapeMenu ? 'min-h-[112px]' : 'min-h-[106px] sm:min-h-[128px]'} w-full`}
             >
               <Trophy
                 aria-hidden="true"
@@ -414,7 +416,7 @@ export function StartScreen({
       </main>
 
       {/* Compact Footer */}
-      <footer className="relative z-10 pt-1 pb-0.5 flex items-center justify-center gap-2.5 shrink-0">
+      <footer className="relative z-10 pt-3 pb-1 flex items-center justify-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={() => setAboutOpen(true)}
@@ -441,33 +443,33 @@ export function StartScreen({
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       {iosInstallOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
           onClick={() => setIosInstallOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label={t.installIosTitle}
         >
           <div
-            className="arcade-modal w-full max-w-[360px] rounded-3xl p-5 space-y-3"
+            className="arcade-modal flex flex-col w-full max-w-[360px] max-h-[90dvh] rounded-3xl p-5 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 border-2 border-amber-700/40 text-amber-950">
+            <div className="flex items-center justify-between gap-2 shrink-0 mb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-400 border-2 border-amber-700/40 text-amber-950">
                   <Share className="h-4 w-4" />
                 </span>
-                <h2 className="text-base font-black text-[#43230a]">{t.installIosTitle}</h2>
+                <h2 className="text-base font-black text-[#43230a] truncate">{t.installIosTitle}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setIosInstallOpen(false)}
                 aria-label={t.close}
-                className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
+                className="arcade-btn arcade-btn-cream flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="arcade-card space-y-2 rounded-2xl p-3.5 text-xs font-bold text-[#523012] leading-relaxed">
+            <div className="arcade-card flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 rounded-2xl p-3.5 text-xs font-bold text-[#523012] leading-relaxed">
               <p>{t.installIosStep1}</p>
               <p>{t.installIosStep2}</p>
               <p>{t.installIosStep3}</p>
@@ -475,7 +477,7 @@ export function StartScreen({
             <button
               type="button"
               onClick={() => setIosInstallOpen(false)}
-              className="arcade-btn arcade-btn-gold w-full rounded-2xl py-2.5 text-sm font-black"
+              className="arcade-btn arcade-btn-gold mt-3 shrink-0 w-full rounded-2xl py-2.5 text-sm font-black"
             >
               {t.close}
             </button>

@@ -282,7 +282,7 @@ export function TradeBuilderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -290,7 +290,7 @@ export function TradeBuilderModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="arcade-modal flex flex-col w-full max-w-[610px] max-h-[92dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden"
+        className="arcade-modal flex flex-col w-full max-w-[610px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-2 pb-3 border-b-2 border-amber-200 shrink-0">
@@ -338,7 +338,7 @@ export function TradeBuilderModal({
         )}
 
         {/* Two-side builder */}
-        <div className="thin-scroll flex-1 overflow-y-auto py-3 min-h-0">
+        <div className="thin-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain py-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {renderSide(
               sender,
@@ -478,53 +478,55 @@ export function IncomingTradeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={t.tradeIncomingTitle}
     >
-      <div className="arcade-modal w-full max-w-[385px] rounded-[28px] p-5">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <div className="flex items-center gap-2">
-            <Handshake className="h-5 w-5 text-amber-700" />
-            <h2 className="text-base font-black text-[#3b2109]">{t.tradeIncomingTitle}</h2>
+      <div className="arcade-modal flex flex-col w-full max-w-[385px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden">
+        <div className="flex items-center justify-between gap-2 mb-1 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Handshake className="h-5 w-5 text-amber-700 shrink-0" />
+            <h2 className="text-base font-black text-[#3b2109] truncate">{t.tradeIncomingTitle}</h2>
           </div>
-          <span className="rounded-full bg-amber-200 border-2 border-amber-500 px-2.5 py-0.5 font-mono text-xs font-black text-amber-900 tabular-nums">
+          <span className="rounded-full bg-amber-200 border-2 border-amber-500 px-2.5 py-0.5 font-mono text-xs font-black text-amber-900 tabular-nums shrink-0">
             {secondsLeft}s
           </span>
         </div>
 
-        <p className="text-xs font-bold text-[#6a3f15] mb-2.5">
+        <p className="text-xs font-bold text-[#6a3f15] mb-2.5 shrink-0">
           {t.tradeIncomingDesc(sender.name, target.name)}
         </p>
 
         {/* Countdown bar */}
-        <div className="h-2 w-full rounded-full bg-amber-200 overflow-hidden mb-3 border border-amber-400">
+        <div className="h-2 w-full rounded-full bg-amber-200 overflow-hidden mb-3 border border-amber-400 shrink-0">
           <div
             className="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <div className="arcade-card grid grid-cols-[1fr_auto_1fr] items-start gap-2 rounded-2xl p-3 mb-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 text-[10px] font-black text-[#6a3f15] mb-1.5 truncate">
-              <CharacterToken3D avatar={sender.avatar} size="xs" portraitOnly />
-              <span className="truncate">{sender.name}</span>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll mb-4">
+          <div className="arcade-card grid grid-cols-[1fr_auto_1fr] items-start gap-2 rounded-2xl p-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 text-[10px] font-black text-[#6a3f15] mb-1.5 truncate">
+                <CharacterToken3D avatar={sender.avatar} size="xs" portraitOnly />
+                <span className="truncate">{sender.name}</span>
+              </div>
+              {renderSummaryList(offer.offerCash, offer.offerPropertyIds)}
             </div>
-            {renderSummaryList(offer.offerCash, offer.offerPropertyIds)}
-          </div>
-          <ArrowLeftRight className="h-4 w-4 text-amber-700 mt-5 shrink-0" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 text-[10px] font-black text-[#6a3f15] mb-1.5 truncate">
-              <CharacterToken3D avatar={target.avatar} size="xs" portraitOnly />
-              <span className="truncate">{target.name}</span>
+            <ArrowLeftRight className="h-4 w-4 text-amber-700 mt-5 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 text-[10px] font-black text-[#6a3f15] mb-1.5 truncate">
+                <CharacterToken3D avatar={target.avatar} size="xs" portraitOnly />
+                <span className="truncate">{target.name}</span>
+              </div>
+              {renderSummaryList(offer.requestCash, offer.requestPropertyIds)}
             </div>
-            {renderSummaryList(offer.requestCash, offer.requestPropertyIds)}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onReject}

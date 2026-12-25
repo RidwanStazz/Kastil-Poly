@@ -177,7 +177,7 @@ export function OnlineLobbyScreen({
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex flex-col px-3 sm:px-6 safe-top safe-bottom overflow-y-auto thin-scroll">
+    <div className="relative min-h-[100dvh] h-[100dvh] w-full flex flex-col px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden thin-scroll">
       <ArcadeWorldBackdrop themeId={theme.id} fxQuality="full" />
       {/* Header */}
       <header className="relative z-10 flex items-center justify-between gap-2 py-3 max-w-4xl w-full mx-auto shrink-0">

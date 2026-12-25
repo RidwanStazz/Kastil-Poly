@@ -147,6 +147,11 @@ import {
   shouldReplayDiceRoll,
 } from './game/onlineRoom';
 import { roomService, subscribeLocalRoomUpdates } from './services/roomService';
+import {
+  computeBoardSize,
+  useElementSize,
+  useViewportLayout,
+} from './hooks/useViewportLayout';
 
 type ScreenState = 'title' | 'lobby' | 'waiting' | 'playing' | 'gameover';
 type SelectBoardMode = 'none' | 'flight' | 'festival' | 'bomb';
@@ -183,6 +188,8 @@ function GameShell() {
     toastMessage: authToast,
   } = useAuth();
   const { closeTopOverlay, hasOpenOverlay, overlayCount } = useBackHandler();
+  const layout = useViewportLayout();
+  const boardBox = useElementSize<HTMLDivElement>();
   const recordedMatchRef = useRef<boolean>(false);
   const lastExitBackAtRef = useRef<number | null>(null);
   const handleSystemBackRef = useRef<() => void>(() => {});
@@ -4278,47 +4285,154 @@ function GameShell() {
   }
 
   const eventCopy = t.events[globalEvent];
+  const boardSizePx = computeBoardSize(
+    boardBox.size.width,
+    boardBox.size.height,
+    boardViewMode === '3d'
+  );
 
   const showCenterOverlay = Boolean(
     (pendingDecision && currentPlayer) ||
       selectBoardMode === 'flight' ||
       selectBoardMode === 'bomb'
   );
+  const floatOverlay = showCenterOverlay && layout.isShortScreen;
+
+  const canOpenTrade =
+    !pendingDecision &&
+    !activeDebt &&
+    !isMoving &&
+    !isRolling &&
+    tradesUsedThisTurn < TRADE_CONSTANTS.MAX_TRADES_PER_TURN;
+
+  const rollLabel =
+    isBotTurn && currentPlayer
+      ? t.botThinking(currentPlayer.name)
+      : isTurnLockedByOther && currentPlayer
+        ? t.onlineWaitTurnBanner(currentPlayer.name)
+        : isRolling
+          ? t.rolling
+          : isMoving
+            ? t.moving
+            : t.rollDice;
+
+  const handlePlayerCardClick = (id: number) => {
+    if (lastMatchMode === 'local') {
+      if (
+        !pendingDecision &&
+        !activeDebt &&
+        !isMoving &&
+        !isRolling &&
+        id !== localHumanId
+      ) {
+        handleOpenTrade(id);
+      }
+    } else {
+      setSocialPopoverPlayerId(id);
+    }
+  };
+
+  const renderActionOverlayInner = () => (
+    <>
+      {isBotTurn && currentPlayer && (
+        <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-1 text-[10.5px] sm:text-xs font-black text-white shadow-lg animate-pulse shrink-0">
+          <span>{t.botThinking(currentPlayer.name)}</span>
+        </div>
+      )}
+
+      {isTurnLockedByOther && !isBotTurn && currentPlayer && (
+        <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-amber-800/60 bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-3 py-1 text-[10.5px] sm:text-xs font-black text-amber-950 shadow-lg shrink-0">
+          <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
+        </div>
+      )}
+
+      {pendingDecision && currentPlayer ? (
+        <div
+          className={
+            isBotTurn || isTurnLockedByOther
+              ? 'pointer-events-none select-none opacity-85 w-full flex justify-center'
+              : 'w-full flex justify-center'
+          }
+        >
+          <CenterActionOverlay
+            decision={pendingDecision}
+            player={currentPlayer}
+            players={players}
+            properties={properties}
+            globalEvent={globalEvent}
+            onBuy={handleBuyProperty}
+            onUpgrade={handleUpgradeProperty}
+            onSkip={handleSkipDecision}
+            onJailPay={handleJailPay}
+            onJailRoll={() => void performDiceRoll(true)}
+            onSelectFestivalTile={handleSelectFestivalTile}
+            onStartFlightSelect={handleStartFlightSelect}
+            onUseShield={handleUseShield}
+            onPayRentInstead={handlePayRentInstead}
+            onTakeover={handleTakeover}
+            onExecuteChaosCard={handleExecuteChaosCard}
+            onChaosSwapPosition={handleChaosSwapPosition}
+            onChaosFakeDeed={handleChaosFakeDeed}
+            onChaosFreeUpgrade={handleChaosFreeUpgrade}
+            onChaosStartBombSelect={handleChaosStartBombSelect}
+            onAcknowledge={handleAcknowledge}
+          />
+        </div>
+      ) : (
+        <div className="arcade-modal rounded-2xl p-3.5 text-center max-w-[260px]">
+          <p className="text-xs font-black text-[#43230a]">
+            {selectBoardMode === 'bomb' ? t.chaosPickBombTile : t.flightSelectHint}
+          </p>
+          <button
+            type="button"
+            disabled={isBotTurn || isTurnLockedByOther}
+            onClick={() => {
+              setSelectBoardMode('none');
+              endTurn('skip');
+            }}
+            className="arcade-btn arcade-btn-cream mt-2.5 rounded-xl px-4 py-1.5 text-xs font-black disabled:opacity-40"
+          >
+            {t.cancel}
+          </button>
+        </div>
+      )}
+    </>
+  );
 
   const centerContent = (
-    <div className="relative z-20 flex flex-col items-center justify-center gap-2.5 w-full h-full">
+    <div className="relative z-20 flex flex-col items-center justify-center gap-2 w-full h-full">
       {/* Permanent Base Dice Layer — NEVER unmounted so closing modals NEVER remounts or re-spins Dice3D */}
       <div
         aria-hidden={showCenterOverlay}
-        className={`flex flex-col items-center justify-center gap-2.5 w-full ${
+        className={`flex flex-col items-center justify-center gap-2 w-full ${
           showCenterOverlay ? 'invisible opacity-0 pointer-events-none select-none' : 'opacity-100'
         }`}
       >
         {isBotTurn && currentPlayer && (
-          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-1 text-[10.5px] sm:text-xs font-black text-white shadow-[0_3px_0_#075985]">
-            <span>{t.turnLabel}: {currentPlayer.name}</span>
+          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-black text-white shadow-[0_3px_0_#075985] max-w-[95%] truncate">
+            <span className="truncate">{t.turnLabel}: {currentPlayer.name}</span>
           </div>
         )}
 
         {isTurnLockedByOther && !isBotTurn && currentPlayer && (
-          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-amber-800/60 bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-3 py-1 text-[10.5px] sm:text-xs font-black text-amber-950 shadow-[0_3px_0_#92400e]">
-            <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
+          <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-amber-800/60 bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-black text-amber-950 shadow-[0_3px_0_#92400e] max-w-[95%] truncate">
+            <span className="truncate">{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
           </div>
         )}
 
         {currentPlayer && !isBotTurn && !isTurnLockedByOther && (
-          <div className="arcade-pill-cream flex items-center gap-2 rounded-full px-3 py-1">
+          <div className="arcade-pill-cream flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-3 py-0.5 sm:py-1 max-w-[95%]">
             <span
               className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
               style={{ backgroundColor: currentPlayer.color }}
             />
-            <span className="text-[11px] sm:text-xs font-black text-[#43230a] whitespace-nowrap truncate max-w-[230px] sm:max-w-[260px]">
+            <span className="text-[10.5px] sm:text-xs font-black text-[#43230a] whitespace-nowrap truncate">
               {isOnlineMatch ? t.onlineYourTurnBanner : `${t.turnLabel}: ${currentPlayer.name}`}
             </span>
           </div>
         )}
 
-        <div className="py-1 sm:py-2">
+        <div className={layout.isShortScreen ? 'py-0 scale-90 origin-center' : 'py-1 sm:py-2'}>
           <Dice3D
             values={diceValues}
             rollId={rollId}
@@ -4326,108 +4440,31 @@ function GameShell() {
             doubleBanner={doubleBanner}
           />
         </div>
-
-        <button
-          type="button"
-          disabled={!canRoll}
-          onClick={() => void performDiceRoll(false)}
-          className={`hidden md:inline-flex arcade-btn arcade-btn-gold ${
-            canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
-          } items-center justify-center gap-2 rounded-2xl px-7 py-3 text-sm sm:text-base font-black tracking-wide disabled:opacity-50`}
-        >
-          <Dices className="h-5 w-5" />
-          <span>
-            {isBotTurn && currentPlayer
-              ? t.botThinking(currentPlayer.name)
-              : isTurnLockedByOther && currentPlayer
-                ? t.onlineWaitTurnBanner(currentPlayer.name)
-                : isRolling
-                  ? t.rolling
-                  : isMoving
-                    ? t.moving
-                    : t.rollDice}
-          </span>
-        </button>
       </div>
 
-      {/* Overlay Layer for Tile Action / Chaos / Flight / Bomb */}
-      {showCenterOverlay && (
+      {/* Overlay Layer inside board center on normal/tall viewports */}
+      {showCenterOverlay && !floatOverlay && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 w-full">
-          {isBotTurn && currentPlayer && (
-            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-1 text-[10.5px] sm:text-xs font-black text-white shadow-lg animate-pulse">
-              <span>{t.botThinking(currentPlayer.name)}</span>
-            </div>
-          )}
-
-          {isTurnLockedByOther && !isBotTurn && currentPlayer && (
-            <div className="z-30 inline-flex items-center gap-1.5 rounded-full border-2 border-amber-800/60 bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-3 py-1 text-[10.5px] sm:text-xs font-black text-amber-950 shadow-lg">
-              <span>{t.onlineWaitTurnBanner(currentPlayer.name)}</span>
-            </div>
-          )}
-
-          {pendingDecision && currentPlayer ? (
-            <div
-              className={
-                isBotTurn || isTurnLockedByOther
-                  ? 'pointer-events-none select-none opacity-80 w-full flex justify-center'
-                  : 'w-full flex justify-center'
-              }
-            >
-              <CenterActionOverlay
-                decision={pendingDecision}
-                player={currentPlayer}
-                players={players}
-                properties={properties}
-                globalEvent={globalEvent}
-                onBuy={handleBuyProperty}
-                onUpgrade={handleUpgradeProperty}
-                onSkip={handleSkipDecision}
-                onJailPay={handleJailPay}
-                onJailRoll={() => void performDiceRoll(true)}
-                onSelectFestivalTile={handleSelectFestivalTile}
-                onStartFlightSelect={handleStartFlightSelect}
-                onUseShield={handleUseShield}
-                onPayRentInstead={handlePayRentInstead}
-                onTakeover={handleTakeover}
-                onExecuteChaosCard={handleExecuteChaosCard}
-                onChaosSwapPosition={handleChaosSwapPosition}
-                onChaosFakeDeed={handleChaosFakeDeed}
-                onChaosFreeUpgrade={handleChaosFreeUpgrade}
-                onChaosStartBombSelect={handleChaosStartBombSelect}
-                onAcknowledge={handleAcknowledge}
-              />
-            </div>
-          ) : (
-            <div className="arcade-modal rounded-2xl p-3.5 text-center max-w-[245px]">
-              <p className="text-xs font-black text-[#43230a]">
-                {selectBoardMode === 'bomb' ? t.chaosPickBombTile : t.flightSelectHint}
-              </p>
-              <button
-                type="button"
-                disabled={isBotTurn || isTurnLockedByOther}
-                onClick={() => {
-                  setSelectBoardMode('none');
-                  endTurn('skip');
-                }}
-                className="arcade-btn arcade-btn-cream mt-2.5 rounded-xl px-4 py-1.5 text-xs font-black disabled:opacity-40"
-              >
-                {t.cancel}
-              </button>
-            </div>
-          )}
+          {renderActionOverlayInner()}
         </div>
       )}
     </div>
   );
 
   return (
-    <div className="relative flex flex-col justify-between h-[100dvh] lg:min-h-[100dvh] w-full overflow-hidden">
+    <div className="relative flex flex-col h-[100dvh] w-full overflow-hidden">
       {/* Vibrant Festive Sky/World Background */}
       <ArcadeWorldBackdrop themeId={theme.id} fxQuality={fxQuality} />
 
       {/* Top Bar */}
-      <header className="relative z-30 pt-[max(0.45rem,env(safe-area-inset-top))] flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-6 pb-1.5 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      <header
+        className={`relative z-30 pt-[max(0.4rem,env(safe-area-inset-top))] shrink-0 flex items-center justify-between gap-1.5 ${
+          layout.isHorizontal
+            ? 'min-h-[44px] max-h-[52px] px-2.5 sm:px-4 pb-1 overflow-x-auto no-scrollbar'
+            : 'px-2 sm:px-4 pb-1.5'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setConfirmExitOpen(true)}
@@ -4438,14 +4475,16 @@ function GameShell() {
             <span className="hidden sm:inline">{t.back}</span>
           </button>
 
-          <div className="hidden md:flex items-center shrink-0">
-            <KastilPolyLogo size="sm" showByline={false} />
-          </div>
+          {layout.isWideDesktop && (
+            <div className="flex items-center shrink-0">
+              <KastilPolyLogo size="sm" showByline={false} />
+            </div>
+          )}
         </div>
 
         {/* Center Red/Gold Festive Ribbon Round Badge + Online Timer + Event */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div className="arcade-ribbon-red flex items-center gap-1 rounded-full px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black tracking-wide whitespace-nowrap">
+          <div className="arcade-ribbon-red flex items-center gap-1 rounded-full px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black tracking-wide whitespace-nowrap shrink-0">
             <span className="text-yellow-300 text-[10px]">★</span>
             <span className="hidden sm:inline uppercase">{t.roundLabel}</span>
             <span className="font-mono tabular-nums text-yellow-200">
@@ -4457,7 +4496,7 @@ function GameShell() {
           {isOnlineMatch && (
             <div
               data-testid="online-turn-timer"
-              className={`flex items-center gap-1 rounded-full border-2 px-2 sm:px-2.5 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-black tabular-nums whitespace-nowrap shadow ${
+              className={`flex items-center gap-1 rounded-full border-2 px-2 sm:px-2.5 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-black tabular-nums whitespace-nowrap shadow shrink-0 ${
                 turnRemainingSec <= 8
                   ? 'border-red-900 bg-rose-500 text-white animate-pulse'
                   : 'border-sky-900/40 bg-sky-100 text-sky-950'
@@ -4472,7 +4511,7 @@ function GameShell() {
             type="button"
             onClick={() => setEventPopoverOpen(true)}
             aria-label={`${t.globalEventLabel}: ${eventCopy.name}`}
-            className={`arcade-btn flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-black whitespace-nowrap max-w-[96px] sm:max-w-none ${
+            className={`arcade-btn flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-black whitespace-nowrap shrink-0 max-w-[100px] sm:max-w-[160px] ${
               globalEvent === 'normal'
                 ? 'arcade-btn-cream'
                 : 'arcade-btn-gold'
@@ -4483,23 +4522,8 @@ function GameShell() {
           </button>
         </div>
 
-        {/* Right Controls: Emote + 3D|2D + Theme + FX Quality + ID|EN + Mute */}
+        {/* Right Controls: 3D|2D + Theme + FX Quality + ID|EN + Mute */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {lastMatchMode !== 'local' && (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileChatOpen(false);
-                setEmoteTrayOpen((v) => !v);
-              }}
-              aria-label={t.emoteTrayTitle}
-              title={t.emoteTrayTitle}
-              className="arcade-btn arcade-btn-cream hidden md:flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-black"
-            >
-              <Smile className="h-3.5 w-3.5 text-amber-700" />
-            </button>
-          )}
-
           <button
             type="button"
             data-testid="board-view-toggle"
@@ -4530,7 +4554,7 @@ function GameShell() {
             onClick={handleToggleFx}
             title={fxQuality === 'full' ? t.fxFull : t.fxLight}
             aria-label={fxQuality === 'full' ? t.fxFull : t.fxLight}
-            className={`arcade-btn arcade-btn-cream hidden sm:flex h-8 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-black ${
+            className={`arcade-btn arcade-btn-cream hidden sm:flex h-8 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-black shrink-0 ${
               fxQuality === 'full' ? 'text-amber-800' : 'text-slate-500'
             }`}
           >
@@ -4538,7 +4562,7 @@ function GameShell() {
             <span>{fxQuality === 'full' ? 'FX' : 'Lite'}</span>
           </button>
 
-          <div className="arcade-pill-cream flex items-center rounded-full p-0.5 text-[10px] sm:text-[11px] font-black">
+          <div className="arcade-pill-cream flex items-center rounded-full p-0.5 text-[10px] sm:text-[11px] font-black shrink-0">
             <button
               type="button"
               onClick={() => setLanguage('id')}
@@ -4574,107 +4598,72 @@ function GameShell() {
         </div>
       </header>
 
-      {/* Mobile / Tablet Player Strip + Latest Event */}
-      <div className="relative z-20 lg:hidden shrink-0 pt-1">
-        <PlayerPanel
-          players={players}
-          properties={properties}
-          currentPlayerIndex={currentPlayerIndex}
-          floatingEvents={floatingEvents}
-          variant="mobile"
-          speechBubbles={lastMatchMode === 'local' ? {} : speechBubbles}
-          hitPlayerId={lastMatchMode === 'local' ? null : hitPlayerId}
-          mutedPlayerIds={lastMatchMode === 'local' ? undefined : mutedPlayerIds}
-          localPlayerId={localHumanId}
-          speakingPlayerId={lastMatchMode === 'online' ? speakingPlayerId : null}
-          onPlayerClick={(id) => {
-            if (lastMatchMode === 'local') {
-              if (
-                !pendingDecision &&
-                !activeDebt &&
-                !isMoving &&
-                !isRolling &&
-                id !== localHumanId
-              ) {
-                handleOpenTrade(id);
-              }
-            } else {
-              setSocialPopoverPlayerId(id);
-            }
-          }}
-        />
-        {logs[0] && (
-          <div className="px-2.5 pb-0.5 flex items-center gap-1.5">
-            <div className="arcade-pill-cream flex-1 min-w-0 flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#43230a] truncate">
-              <span
-                className="h-2 w-2 rounded-full border border-black/15 shrink-0"
-                style={{ backgroundColor: logs[0].playerColor ?? '#f59e0b' }}
+      {/* Cinematic Global Event Banner */}
+      {eventBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-event-banner pointer-events-none fixed left-1/2 top-16 z-50 w-[90%] max-w-[420px] rounded-2xl border-2 border-[#fef08a] bg-gradient-to-b from-[#f43f5e] via-[#dc2626] to-[#991b1b] px-5 py-3 text-center shadow-[0_6px_0_#7f1d1d,0_14px_34px_rgba(15,23,42,0.48)]"
+        >
+          <div className="text-[10px] font-black tracking-[0.2em] text-yellow-200 uppercase">
+            {t.eventChangedPrefix}
+          </div>
+          <div className="text-lg font-black text-white arcade-outline-text tracking-tight">
+            {t.events[eventBanner].name}
+          </div>
+          <div className="text-xs font-bold text-amber-50 mt-0.5">{t.events[eventBanner].desc}</div>
+        </div>
+      )}
+
+      {layout.isHorizontal ? (
+        /* ==================== HORIZONTAL / LANDSCAPE / DESKTOP 3-COLUMN ARENA ==================== */
+        <main
+          data-layout="horizontal"
+          className={`relative z-10 flex-1 min-h-0 w-full max-w-[1440px] mx-auto grid overflow-hidden px-2 sm:px-3 pb-2 gap-2 sm:gap-3 ${
+            layout.isWideDesktop
+              ? 'grid-cols-[260px_minmax(0,1fr)_310px]'
+              : 'grid-cols-[minmax(175px,22%)_minmax(0,1fr)_minmax(195px,24%)]'
+          }`}
+        >
+          {/* Left Column: Scrollable Players + Sticky Trade */}
+          <aside className="h-full min-h-0 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll pr-0.5 flex flex-col justify-start">
+              <PlayerPanel
+                players={players}
+                properties={properties}
+                currentPlayerIndex={currentPlayerIndex}
+                floatingEvents={floatingEvents}
+                variant="desktop"
+                compactSide={!layout.isWideDesktop}
+                speechBubbles={lastMatchMode === 'local' ? {} : speechBubbles}
+                hitPlayerId={lastMatchMode === 'local' ? null : hitPlayerId}
+                mutedPlayerIds={lastMatchMode === 'local' ? undefined : mutedPlayerIds}
+                localPlayerId={localHumanId}
+                speakingPlayerId={lastMatchMode === 'online' ? speakingPlayerId : null}
+                onPlayerClick={handlePlayerCardClick}
               />
-              <span className="truncate">{logs[0].message}</span>
             </div>
-            <button
-              type="button"
-              onClick={handleToggleFx}
-              className="arcade-btn arcade-btn-cream sm:hidden shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-black text-amber-800"
-            >
-              {fxQuality === 'full' ? 'FX' : 'Lite'}
-            </button>
-          </div>
-        )}
-      </div>
 
-      {/* Main Arena */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-2 sm:px-4 lg:px-6 py-1 sm:py-2 lg:py-4 overflow-hidden">
-        {/* Cinematic Global Event Banner */}
-        {eventBanner && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="animate-event-banner pointer-events-none fixed left-1/2 top-16 z-50 w-[90%] max-w-[420px] rounded-2xl border-2 border-[#fef08a] bg-gradient-to-b from-[#f43f5e] via-[#dc2626] to-[#991b1b] px-5 py-3 text-center shadow-[0_6px_0_#7f1d1d,0_14px_34px_rgba(15,23,42,0.48)]"
-          >
-            <div className="text-[10px] font-black tracking-[0.2em] text-yellow-200 uppercase">
-              {t.eventChangedPrefix}
+            <div className="shrink-0 pt-1.5">
+              <button
+                type="button"
+                disabled={!canOpenTrade}
+                onClick={() => handleOpenTrade()}
+                className="arcade-btn arcade-btn-cream w-full flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-black disabled:opacity-45"
+              >
+                <Handshake className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                <span className="truncate">{t.tradeBtn}</span>
+              </button>
             </div>
-            <div className="text-lg font-black text-white arcade-outline-text tracking-tight">
-              {t.events[eventBanner].name}
-            </div>
-            <div className="text-xs font-bold text-amber-50 mt-0.5">{t.events[eventBanner].desc}</div>
-          </div>
-        )}
-
-        <div className="w-full max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)_270px] xl:grid-cols-[290px_minmax(0,1fr)_290px] items-center gap-4 xl:gap-6">
-          <aside className="hidden lg:flex flex-col justify-center">
-            <PlayerPanel
-              players={players}
-              properties={properties}
-              currentPlayerIndex={currentPlayerIndex}
-              floatingEvents={floatingEvents}
-              variant="desktop"
-              speechBubbles={lastMatchMode === 'local' ? {} : speechBubbles}
-              hitPlayerId={lastMatchMode === 'local' ? null : hitPlayerId}
-              mutedPlayerIds={lastMatchMode === 'local' ? undefined : mutedPlayerIds}
-              localPlayerId={localHumanId}
-              speakingPlayerId={lastMatchMode === 'online' ? speakingPlayerId : null}
-              onPlayerClick={(id) => {
-                if (lastMatchMode === 'local') {
-                  if (
-                    !pendingDecision &&
-                    !activeDebt &&
-                    !isMoving &&
-                    !isRolling &&
-                    id !== localHumanId
-                  ) {
-                    handleOpenTrade(id);
-                  }
-                } else {
-                  setSocialPopoverPlayerId(id);
-                }
-              }}
-            />
           </aside>
 
-          <section className="w-full flex flex-col items-center justify-center">
+          {/* Center Column: Auto-sized Board (ResizeObserver) */}
+          <section
+            ref={boardBox.setRef}
+            className="h-full w-full min-h-0 min-w-0 flex flex-col items-center justify-center p-1 sm:p-2 overflow-hidden"
+          >
             <Board
+              boardSizePx={boardSizePx}
               players={players}
               properties={properties}
               currentPlayerIndex={currentPlayerIndex}
@@ -4704,7 +4693,8 @@ function GameShell() {
             />
           </section>
 
-          <aside className="hidden lg:flex flex-col justify-center h-full">
+          {/* Right Column: Social Hub / Log + Sticky Emote/PTT + Golden Roll Dice */}
+          <aside className="h-full min-h-0 flex flex-col overflow-hidden">
             {lastMatchMode === 'online' ? (
               <SocialHubDesktop
                 activeTab={desktopSocialTab}
@@ -4726,37 +4716,50 @@ function GameShell() {
                 onSendText={handleSendChatText}
                 onSendQuick={handleSendQuickChat}
                 footerActions={
-                  <>
+                  <div className="flex flex-col gap-1.5 w-full">
+                    <div className="flex items-center gap-1.5 w-full">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileChatOpen(false);
+                          setEmoteTrayOpen((v) => !v);
+                        }}
+                        aria-label={t.emoteTrayTitle}
+                        className={`arcade-btn flex-1 min-w-0 flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-black ${
+                          emoteTrayOpen ? 'arcade-btn-gold' : 'arcade-btn-cream'
+                        }`}
+                      >
+                        <Smile className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{t.menuFeatureEmote}</span>
+                      </button>
+                      <VoicePTTButton
+                        variant="desktop"
+                        enableKeyboardShortcut
+                        onVoiceReady={handleVoiceReady}
+                        onNotice={(msg) => showSocialToast(msg)}
+                      />
+                    </div>
                     <button
                       type="button"
-                      disabled={
-                        Boolean(pendingDecision) ||
-                        Boolean(activeDebt) ||
-                        isMoving ||
-                        isRolling ||
-                        tradesUsedThisTurn >= TRADE_CONSTANTS.MAX_TRADES_PER_TURN
-                      }
-                      onClick={() => handleOpenTrade()}
-                      className="arcade-btn arcade-btn-cream flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black disabled:opacity-40"
+                      data-testid="arena-roll-btn"
+                      disabled={!canRoll}
+                      onClick={() => void performDiceRoll(false)}
+                      className={`arcade-btn arcade-btn-gold ${
+                        canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
+                      } w-full flex items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2.5 text-xs sm:text-sm font-black tracking-wide disabled:opacity-50`}
                     >
-                      <Handshake className="h-3.5 w-3.5 text-amber-700" />
-                      <span>{t.tradeBtn}</span>
+                      <Dices className="h-4.5 w-4.5 shrink-0" />
+                      <span className="truncate uppercase">{rollLabel}</span>
                     </button>
-                    <VoicePTTButton
-                      variant="desktop"
-                      enableKeyboardShortcut
-                      onVoiceReady={handleVoiceReady}
-                      onNotice={(msg) => showSocialToast(msg)}
-                    />
-                  </>
+                  </div>
                 }
               />
             ) : (
-              <div className="flex flex-col gap-2.5 w-full h-full min-h-0 max-h-[660px]">
-                <div className="arcade-panel flex flex-col rounded-2xl p-3.5 flex-1 min-h-[340px]">
-                  <div className="mb-2.5 flex items-center gap-2 border-b-2 border-[#e0c690] pb-2 shrink-0">
-                    <ScrollText className="h-4 w-4 text-amber-700" />
-                    <h2 className="text-xs font-black text-[#43230a] tracking-wide">
+              <div className="flex flex-col gap-2 w-full h-full min-h-0 overflow-hidden">
+                <div className="arcade-panel flex flex-col rounded-2xl p-2.5 sm:p-3 flex-1 min-h-0 overflow-hidden">
+                  <div className="mb-2 flex items-center gap-1.5 border-b-2 border-[#e0c690] pb-1.5 shrink-0">
+                    <ScrollText className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                    <h2 className="text-[11px] sm:text-xs font-black text-[#43230a] tracking-wide truncate">
                       {t.activityLog}
                     </h2>
                   </div>
@@ -4765,128 +4768,193 @@ function GameShell() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={
-                      Boolean(pendingDecision) ||
-                      Boolean(activeDebt) ||
-                      isMoving ||
-                      isRolling ||
-                      tradesUsedThisTurn >= TRADE_CONSTANTS.MAX_TRADES_PER_TURN
-                    }
-                    onClick={() => handleOpenTrade()}
-                    className="arcade-btn arcade-btn-cream flex-1 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-black disabled:opacity-45"
-                  >
-                    <Handshake className="h-3.5 w-3.5 text-amber-700" />
-                    <span>{t.tradeBtn}</span>
-                  </button>
-
+                <div className="flex flex-col gap-1.5 shrink-0">
                   {lastMatchMode === 'bot' && (
                     <button
                       type="button"
                       onClick={() => setEmoteTrayOpen((v) => !v)}
                       aria-label={t.emoteTrayTitle}
-                      className={`arcade-btn flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-black ${
+                      className={`arcade-btn w-full flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-black ${
                         emoteTrayOpen ? 'arcade-btn-gold' : 'arcade-btn-cream'
                       }`}
                     >
-                      <Smile className="h-3.5 w-3.5" />
-                      <span>{t.menuFeatureEmote}</span>
+                      <Smile className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{t.menuFeatureEmote}</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    data-testid="arena-roll-btn"
+                    disabled={!canRoll}
+                    onClick={() => void performDiceRoll(false)}
+                    className={`arcade-btn arcade-btn-gold ${
+                      canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
+                    } w-full flex items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2.5 text-xs sm:text-sm font-black tracking-wide disabled:opacity-50`}
+                  >
+                    <Dices className="h-4.5 w-4.5 shrink-0" />
+                    <span className="truncate uppercase">{rollLabel}</span>
+                  </button>
                 </div>
               </div>
             )}
           </aside>
-        </div>
-      </main>
-
-      {/* Mobile Bottom Thumb Dock (Chunky Golden LEMPAR DADU + Cream Arcade Buttons) */}
-      <div className="relative z-30 md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 pt-1.5 shrink-0">
-        <div className="flex items-center gap-2">
-          {lastMatchMode === 'online' && (
-            <button
-              type="button"
-              onClick={handleOpenMobileChat}
-              aria-label={t.chatTitle}
-              className="arcade-btn arcade-btn-cream relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
-            >
-              <MessageCircle className="h-5 w-5 text-sky-700" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border border-white bg-rose-500 px-1 text-[9.5px] font-black text-white shadow">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          {lastMatchMode !== 'local' && (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileChatOpen(false);
-                setEmoteTrayOpen((v) => !v);
-              }}
-              aria-label={t.emoteTrayTitle}
-              className={`arcade-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                emoteTrayOpen ? 'arcade-btn-gold' : 'arcade-btn-cream'
-              }`}
-            >
-              <Smile className="h-5 w-5" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={!canRoll}
-            onClick={() => void performDiceRoll(false)}
-            className={`arcade-btn arcade-btn-gold ${
-              canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
-            } flex-1 min-w-0 flex items-center justify-center gap-2 rounded-2xl py-3 px-3 text-sm font-black tracking-wide disabled:opacity-50`}
-          >
-            <Dices className="h-5 w-5 shrink-0" />
-            <span className="truncate uppercase">
-              {isBotTurn && currentPlayer
-                ? t.botThinking(currentPlayer.name)
-                : isTurnLockedByOther && currentPlayer
-                  ? t.onlineWaitTurnBanner(currentPlayer.name)
-                  : isRolling
-                    ? t.rolling
-                    : isMoving
-                      ? t.moving
-                      : t.rollDice}
-            </span>
-          </button>
-
-          {lastMatchMode !== 'online' && (
-            <button
-              type="button"
-              disabled={
-                Boolean(pendingDecision) ||
-                Boolean(activeDebt) ||
-                isMoving ||
-                isRolling ||
-                tradesUsedThisTurn >= TRADE_CONSTANTS.MAX_TRADES_PER_TURN
-              }
-              onClick={() => handleOpenTrade()}
-              aria-label={t.tradeBtn}
-              className="arcade-btn arcade-btn-cream flex h-12 shrink-0 items-center justify-center gap-1 rounded-2xl px-3 text-xs font-black disabled:opacity-45"
-            >
-              <Handshake className="h-4 w-4 shrink-0 text-amber-700" />
-              <span>{t.tradeBtn}</span>
-            </button>
-          )}
-
-          {lastMatchMode === 'online' && (
-            <VoicePTTButton
-              variant="dock"
-              onVoiceReady={handleVoiceReady}
-              onNotice={(msg) => showSocialToast(msg)}
+        </main>
+      ) : (
+        /* ==================== PORTRAIT (PHONE & TABLET PORTRAIT) ARENA ==================== */
+        <>
+          {/* Full-Visibility Player Grid + Latest Event Ticker */}
+          <div className="relative z-20 shrink-0 pt-1">
+            <PlayerPanel
+              players={players}
+              properties={properties}
+              currentPlayerIndex={currentPlayerIndex}
+              floatingEvents={floatingEvents}
+              variant="mobile"
+              speechBubbles={lastMatchMode === 'local' ? {} : speechBubbles}
+              hitPlayerId={lastMatchMode === 'local' ? null : hitPlayerId}
+              mutedPlayerIds={lastMatchMode === 'local' ? undefined : mutedPlayerIds}
+              localPlayerId={localHumanId}
+              speakingPlayerId={lastMatchMode === 'online' ? speakingPlayerId : null}
+              onPlayerClick={handlePlayerCardClick}
             />
-          )}
+            {logs[0] && (
+              <div className="px-2.5 pb-0.5 flex items-center gap-1.5">
+                <div className="arcade-pill-cream flex-1 min-w-0 flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#43230a] truncate">
+                  <span
+                    className="h-2 w-2 rounded-full border border-black/15 shrink-0"
+                    style={{ backgroundColor: logs[0].playerColor ?? '#f59e0b' }}
+                  />
+                  <span className="truncate">{logs[0].message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleFx}
+                  className="arcade-btn arcade-btn-cream sm:hidden shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-black text-amber-800"
+                >
+                  {fxQuality === 'full' ? 'FX' : 'Lite'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Centered Board with ResizeObserver sizing */}
+          <main
+            data-layout="portrait"
+            ref={boardBox.setRef}
+            className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center p-1.5 sm:p-3 overflow-hidden"
+          >
+            <Board
+              boardSizePx={boardSizePx}
+              players={players}
+              properties={properties}
+              currentPlayerIndex={currentPlayerIndex}
+              festivalTileIndex={festivalTileIndex}
+              highlightTileIndex={highlightTileIndex}
+              selectableTiles={selectableTiles}
+              selectModeLabel={
+                selectBoardMode === 'flight'
+                  ? t.flightSelectHint
+                  : selectBoardMode === 'festival'
+                    ? t.festivalActiveHint
+                    : selectBoardMode === 'bomb'
+                      ? t.chaosPickBombTile
+                      : undefined
+              }
+              onTileClick={handleBoardTileClick}
+              centerContent={centerContent}
+              floatingEvents={floatingEvents}
+              isMoving={isMoving}
+              bombs={bombs}
+              globalEvent={globalEvent}
+              shakeMode={shakeMode}
+              particleBursts={particleBursts}
+              fxQuality={fxQuality}
+              chaosDeckActive={pendingDecision?.kind === 'chaosCard' || selectBoardMode === 'bomb'}
+              playerRows={players.length >= 4 ? 2 : 1}
+            />
+          </main>
+
+          {/* Bottom Thumb Dock (Chunky Golden LEMPAR DADU + Cream Arcade Buttons) */}
+          <div className="relative z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 pt-1.5 shrink-0 w-full max-w-[540px] mx-auto">
+            <div className="flex items-center gap-2">
+              {lastMatchMode === 'online' && (
+                <button
+                  type="button"
+                  onClick={handleOpenMobileChat}
+                  aria-label={t.chatTitle}
+                  className="arcade-btn arcade-btn-cream relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+                >
+                  <MessageCircle className="h-5 w-5 text-sky-700" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border border-white bg-rose-500 px-1 text-[9.5px] font-black text-white shadow">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {lastMatchMode !== 'local' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileChatOpen(false);
+                    setEmoteTrayOpen((v) => !v);
+                  }}
+                  aria-label={t.emoteTrayTitle}
+                  className={`arcade-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                    emoteTrayOpen ? 'arcade-btn-gold' : 'arcade-btn-cream'
+                  }`}
+                >
+                  <Smile className="h-5 w-5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-testid="arena-roll-btn"
+                disabled={!canRoll}
+                onClick={() => void performDiceRoll(false)}
+                className={`arcade-btn arcade-btn-gold ${
+                  canRoll && !isBotTurn && !isTurnLockedByOther ? 'gold-cta-shimmer' : ''
+                } flex-1 min-w-0 flex items-center justify-center gap-2 rounded-2xl py-3 px-3 text-sm font-black tracking-wide disabled:opacity-50`}
+              >
+                <Dices className="h-5 w-5 shrink-0" />
+                <span className="truncate uppercase">{rollLabel}</span>
+              </button>
+
+              {lastMatchMode !== 'online' && (
+                <button
+                  type="button"
+                  disabled={!canOpenTrade}
+                  onClick={() => handleOpenTrade()}
+                  aria-label={t.tradeBtn}
+                  className="arcade-btn arcade-btn-cream flex h-12 shrink-0 items-center justify-center gap-1 rounded-2xl px-3 text-xs font-black disabled:opacity-45"
+                >
+                  <Handshake className="h-4 w-4 shrink-0 text-amber-700" />
+                  <span>{t.tradeBtn}</span>
+                </button>
+              )}
+
+              {lastMatchMode === 'online' && (
+                <VoicePTTButton
+                  variant="dock"
+                  onVoiceReady={handleVoiceReady}
+                  onNotice={(msg) => showSocialToast(msg)}
+                />
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Floating Action Overlay Modal on Short Screens (e.g., HP Landscape 844×390) */}
+      {floatOverlay && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-3 overflow-y-auto">
+          <div className="w-full max-w-[380px] max-h-[86dvh] overflow-y-auto overscroll-contain thin-scroll flex flex-col items-center gap-2 py-1">
+            {renderActionOverlayInner()}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Tile Detail Popover */}
       {inspectedTileIndex !== null && (
@@ -4904,30 +4972,32 @@ function GameShell() {
       {/* Global Event Info Popover */}
       {eventPopoverOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
           onClick={() => setEventPopoverOpen(false)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="arcade-modal w-full max-w-[330px] rounded-3xl p-5"
+            className="arcade-modal flex flex-col w-full max-w-[340px] max-h-[90dvh] rounded-3xl p-4 sm:p-5 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div>
+            <div className="flex items-start justify-between gap-2 mb-2 shrink-0">
+              <div className="min-w-0">
                 <p className="text-[11px] font-black text-amber-700 uppercase">{t.globalEventLabel}</p>
-                <h2 className="text-lg font-black text-[#43230a]">{eventCopy.name}</h2>
+                <h2 className="text-lg font-black text-[#43230a] leading-snug break-words">{eventCopy.name}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setEventPopoverOpen(false)}
                 aria-label={t.close}
-                className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full"
+                className="arcade-btn arcade-btn-cream flex h-8 w-8 items-center justify-center rounded-full shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-sm font-bold text-[#5a3514] leading-relaxed">{eventCopy.desc}</p>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll">
+              <p className="text-sm font-bold text-[#5a3514] leading-relaxed">{eventCopy.desc}</p>
+            </div>
           </div>
         </div>
       )}
@@ -5136,18 +5206,20 @@ function GameShell() {
       {/* Exit Confirmation Dialog */}
       {confirmExitOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           onClick={() => setConfirmExitOpen(false)}
         >
           <div
-            className="arcade-modal w-full max-w-[330px] rounded-[28px] p-5 text-center"
+            className="arcade-modal flex flex-col w-full max-w-[330px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 text-center overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-black text-[#3b2109]">{t.confirmExitTitle}</h2>
-            <p className="mt-1.5 text-xs font-bold text-[#6a3f15] leading-relaxed">{t.confirmExitDesc}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll">
+              <h2 className="text-lg font-black text-[#3b2109] leading-snug">{t.confirmExitTitle}</h2>
+              <p className="mt-1.5 text-xs font-bold text-[#6a3f15] leading-relaxed">{t.confirmExitDesc}</p>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setConfirmExitOpen(false)}

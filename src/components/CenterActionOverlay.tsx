@@ -697,18 +697,18 @@ export function EmergencySellModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={t.sellModalTitle}
     >
-      <div className="arcade-modal w-full max-w-[395px] rounded-[28px] p-5">
-        <div className="text-center mb-4">
+      <div className="arcade-modal flex flex-col w-full max-w-[395px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden">
+        <div className="text-center mb-3 shrink-0">
           <h2 className="text-lg font-black text-rose-800">{t.sellModalTitle}</h2>
           <p className="mt-1 text-xs font-bold text-[#6a3f15] leading-snug">{t.sellModalDesc}</p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 mb-4">
+        <div className="grid grid-cols-3 gap-2 mb-3 shrink-0">
           <div className="arcade-card rounded-xl p-2 text-center">
             <div className="text-[10px] font-bold text-[#7c4d1e]">{t.sellBillLabel}</div>
             <div className="font-mono text-xs font-black text-rose-700 tabular-nums">
@@ -733,7 +733,7 @@ export function EmergencySellModal({
           </div>
         </div>
 
-        <div className="max-h-[210px] overflow-y-auto thin-scroll space-y-2 mb-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll space-y-2 mb-3">
           {owned.length === 0 ? (
             <p className="text-center text-xs font-bold text-rose-700 py-3">{t.sellNoPropsLeft}</p>
           ) : (
@@ -778,7 +778,7 @@ export function EmergencySellModal({
           <button
             type="button"
             onClick={onConfirmPay}
-            className="arcade-btn arcade-btn-emerald w-full rounded-2xl py-3 text-sm font-black"
+            className="arcade-btn arcade-btn-emerald w-full rounded-2xl py-3 text-sm font-black shrink-0"
           >
             {t.sellConfirmPay}
           </button>
@@ -786,7 +786,7 @@ export function EmergencySellModal({
           <button
             type="button"
             onClick={onSurrender}
-            className="arcade-btn arcade-btn-coral w-full rounded-2xl py-3 text-sm font-black"
+            className="arcade-btn arcade-btn-coral w-full rounded-2xl py-3 text-sm font-black shrink-0"
           >
             {t.sellDeclareBankrupt}
           </button>
@@ -841,12 +841,12 @@ export function GameOverModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={t.gameOverTitle}
     >
-      <div className="arcade-modal flex flex-col w-full max-w-[440px] max-h-[90dvh] rounded-[28px] p-5 sm:p-6">
+      <div className="arcade-modal flex flex-col w-full max-w-[440px] max-h-[90dvh] rounded-[28px] p-4 sm:p-6 overflow-hidden">
         {/* Winner Header */}
         <div className="flex flex-col items-center text-center mb-3.5 shrink-0">
           <div className="arcade-ribbon-red px-4 py-1 text-[10.5px] font-black tracking-wider uppercase mb-2">
@@ -869,7 +869,7 @@ export function GameOverModal({
         </div>
 
         {/* Podium Rankings 1-6 */}
-        <div className="flex-1 overflow-y-auto thin-scroll pr-0.5 space-y-2 mb-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll pr-0.5 space-y-2 mb-3">
           {rankings.map((entry, idx) => {
             const titleId = titlesByPlayer[entry.player.id] ?? 'traveler';
             const titleLabel = t.funTitles[titleId];

@@ -21,14 +21,14 @@ export function ThemePickerModal({ onClose, onSelectTheme }: ThemePickerModalPro
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.themeModalTitle}
     >
       <div
-        className="arcade-modal flex flex-col w-full max-w-[540px] max-h-[85dvh] rounded-[28px] p-4 sm:p-5"
+        className="arcade-modal flex flex-col w-full max-w-[540px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2 pb-3 border-b-2 border-[#e2c790] shrink-0">
@@ -49,7 +49,7 @@ export function ThemePickerModal({ onClose, onSelectTheme }: ThemePickerModalPro
           </button>
         </div>
 
-        <div className="thin-scroll flex-1 min-h-0 overflow-y-auto py-3.5 pb-4 px-1">
+        <div className="thin-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain py-3.5 pb-4 px-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {BOARD_THEME_ORDER.map((id) => {
               const def = BOARD_THEMES[id];

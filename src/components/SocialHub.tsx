@@ -266,10 +266,10 @@ export function SocialHubDesktop({
   const { t } = useLanguage();
 
   return (
-    <div className="flex flex-col gap-2.5 w-full h-full min-h-0 max-h-[660px]">
-      <div className="arcade-panel flex flex-col rounded-[24px] p-3.5 flex-1 min-h-[340px]">
+    <div className="flex flex-col gap-2 w-full h-full min-h-0 overflow-hidden">
+      <div className="arcade-panel flex flex-col rounded-[22px] p-2.5 sm:p-3 flex-1 min-h-0 overflow-hidden">
         {/* Segmented Control Tabs + Auto-Play Voice + Mute Chat */}
-        <div className="mb-2.5 flex items-center gap-1.5 shrink-0">
+        <div className="mb-2 flex items-center gap-1.5 shrink-0">
           <div className="flex-1 grid grid-cols-2 gap-1 rounded-xl bg-amber-100/90 p-1 border-2 border-amber-300/80">
             <button
               type="button"
@@ -352,7 +352,7 @@ export function SocialHubDesktop({
         )}
       </div>
 
-      {footerActions && <div className="flex items-center gap-2 shrink-0">{footerActions}</div>}
+      {footerActions && <div className="w-full shrink-0">{footerActions}</div>}
     </div>
   );
 }
@@ -396,14 +396,14 @@ export function MobileChatDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-40 md:hidden flex flex-col justify-end bg-slate-950/35"
+      className="fixed inset-0 z-40 flex flex-col justify-end bg-slate-950/35"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.chatTitle}
     >
       <div
-        className="arcade-modal animate-drawer-up flex flex-col h-[50dvh] min-h-[295px] w-full rounded-t-[28px] rounded-b-none px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="arcade-modal animate-drawer-up flex flex-col h-[52dvh] min-h-[260px] max-h-[88dvh] w-full rounded-t-[28px] rounded-b-none px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -495,12 +495,12 @@ export function EmoteTrayPopover({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center md:justify-end md:pr-6 pb-[86px] md:pb-6 pointer-events-auto"
+      className="fixed inset-0 z-40 flex items-end [@media(max-height:540px)]:items-center justify-center md:justify-end md:pr-6 pb-[86px] [@media(max-height:540px)]:pb-3 md:pb-6 p-3 overflow-y-auto pointer-events-auto"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="arcade-modal animate-drawer-up w-[calc(100%-24px)] max-w-[360px] rounded-[24px] p-3.5"
+        className="arcade-modal animate-drawer-up w-full max-w-[360px] max-h-[86dvh] overflow-y-auto overscroll-contain thin-scroll rounded-[24px] p-3.5"
         role="dialog"
         aria-label={t.emoteTrayTitle}
       >
@@ -648,7 +648,7 @@ export function PlayerSocialPopover({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-[2px] p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -656,7 +656,7 @@ export function PlayerSocialPopover({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="arcade-modal w-full max-w-[298px] rounded-[28px] p-4"
+        className="arcade-modal w-full max-w-[298px] max-h-[90dvh] overflow-y-auto overscroll-contain thin-scroll rounded-[28px] p-4"
       >
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2 min-w-0">

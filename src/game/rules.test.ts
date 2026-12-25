@@ -830,7 +830,7 @@ test('PWA manifest, service worker /api/ bypass, and PNG icons are configured', 
   );
 
   const swCode = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v6'"));
+  assert.ok(swCode.includes("CACHE_NAME = 'kastil-poly-v7'"));
   assert.ok(swCode.includes("'/api/'"));
 
   const png192 = fs.readFileSync(path.join(root, 'public/icon-192.png'));
@@ -1007,4 +1007,64 @@ test('BOT_THINK_DELAY_MS is 700ms and shouldReplayDiceRoll prevents stale dice r
     false
   );
 });
+
+import { computeBoardSize, computeViewportLayout } from '../hooks/useViewportLayout';
+
+test('computeViewportLayout classifies HP, Tablet, and Desktop orientations accurately', () => {
+  // HP Portrait (390×844)
+  const hpPort = computeViewportLayout(390, 844);
+  assert.equal(hpPort.isHorizontal, false);
+  assert.equal(hpPort.isPortrait, true);
+  assert.equal(hpPort.isWideDesktop, false);
+  assert.equal(hpPort.isShortScreen, false);
+
+  // HP Landscape (844×390)
+  const hpLand = computeViewportLayout(844, 390);
+  assert.equal(hpLand.isHorizontal, true);
+  assert.equal(hpLand.isPortrait, false);
+  assert.equal(hpLand.isWideDesktop, false);
+  assert.equal(hpLand.isShortScreen, true);
+  assert.equal(hpLand.isCompactLandscapeMenu, true);
+
+  // Tablet Portrait (768×1024)
+  const tabPort = computeViewportLayout(768, 1024);
+  assert.equal(tabPort.isHorizontal, false);
+  assert.equal(tabPort.isPortrait, true);
+  assert.equal(tabPort.isCompactLandscapeMenu, false);
+
+  // Tablet Landscape (1024×768)
+  const tabLand = computeViewportLayout(1024, 768);
+  assert.equal(tabLand.isHorizontal, true);
+  assert.equal(tabLand.isWideDesktop, false);
+  assert.equal(tabLand.isShortScreen, false);
+  assert.equal(tabLand.isCompactLandscapeMenu, true);
+
+  // Large Tablet Landscape (1180×820)
+  const tabBig = computeViewportLayout(1180, 820);
+  assert.equal(tabBig.isHorizontal, true);
+  assert.equal(tabBig.isWideDesktop, false);
+  assert.equal(tabBig.isCompactLandscapeMenu, false);
+
+  // Short Landscape (900×600)
+  const shortLand = computeViewportLayout(900, 600);
+  assert.equal(shortLand.isHorizontal, true);
+  assert.equal(shortLand.isShortScreen, true);
+  assert.equal(shortLand.isCompactLandscapeMenu, true);
+
+  // Desktop (1440×900)
+  const desk = computeViewportLayout(1440, 900);
+  assert.equal(desk.isHorizontal, true);
+  assert.equal(desk.isWideDesktop, true);
+  assert.equal(desk.isShortScreen, false);
+  assert.equal(desk.isCompactLandscapeMenu, false);
+});
+
+test('computeBoardSize fits 2D (0.98) and 3D (0.92) boards safely inside container', () => {
+  assert.equal(computeBoardSize(0, 500, false), 0);
+  assert.equal(computeBoardSize(500, 0, true), 0);
+  assert.equal(computeBoardSize(600, 400, false), 392); // 400 * 0.98
+  assert.equal(computeBoardSize(600, 400, true), 368); // 400 * 0.92
+  assert.equal(computeBoardSize(120, 120, true), 160); // minimum clamp
+});
+
 

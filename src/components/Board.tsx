@@ -51,6 +51,7 @@ interface BoardProps {
   fxQuality: 'full' | 'light';
   chaosDeckActive?: boolean;
   playerRows?: 1 | 2;
+  boardSizePx?: number;
 }
 
 /** Position offset inside a tile so multiple pawns stay separated & legible */
@@ -134,6 +135,7 @@ export function Board({
   fxQuality,
   chaosDeckActive = false,
   playerRows = 1,
+  boardSizePx,
 }: BoardProps) {
   const { language, t } = useLanguage();
   const { theme, themeId, boardViewMode, getTileName, getGroupMeta } = useTheme();
@@ -161,6 +163,7 @@ export function Board({
 
   const is3D = boardViewMode === '3d';
   const chaosTileCopy = getTileName(3, language);
+  const hasMeasuredSize = typeof boardSizePx === 'number' && boardSizePx > 0;
   const mobileBoardSizeClass =
     playerRows === 2
       ? 'max-w-[min(96vw,calc(100dvh-265px))] max-h-[min(96vw,calc(100dvh-265px))]'
@@ -170,7 +173,10 @@ export function Board({
     <div
       data-board-theme={themeId}
       data-board-view={boardViewMode}
-      className={`relative w-full aspect-square ${mobileBoardSizeClass} lg:max-w-[650px] lg:max-h-[650px] mx-auto select-none ${shakeClass}`}
+      style={hasMeasuredSize ? { width: boardSizePx, height: boardSizePx } : undefined}
+      className={`relative shrink-0 aspect-square ${
+        hasMeasuredSize ? '' : `w-full ${mobileBoardSizeClass} lg:max-w-[650px] lg:max-h-[650px]`
+      } mx-auto select-none ${shakeClass}`}
     >
       {/* 3D Diorama Slanted Island Board Container */}
       <div

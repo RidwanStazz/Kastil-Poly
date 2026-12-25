@@ -90,14 +90,14 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={isUpgradeMode ? t.profileUpgradeTitle : t.authTitle}
     >
       <div
-        className="arcade-modal flex flex-col w-full max-w-[430px] max-h-[90dvh] rounded-[28px] p-5"
+        className="arcade-modal flex flex-col w-full max-w-[430px] max-h-[90dvh] rounded-[28px] p-4 sm:p-5 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -161,7 +161,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto thin-scroll pr-0.5 space-y-3">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overscroll-contain thin-scroll pr-0.5 space-y-3">
           {/* Username */}
           <div>
             <label className="block text-[11px] font-black text-[#5a3514] mb-1">
